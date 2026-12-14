@@ -53,7 +53,7 @@ fi
 node -e 'const p=require("./.vercel/project.json"); if(p.projectName && p.projectName!=="networking-asilo") throw Error("Proyecto Vercel inesperado")'
 variables="$(vercel env ls production --no-color 2>&1)" || { echo "$variables" >&2; exit 1; }
 if ! grep -qw DATABASE_URL <<< "$variables"; then
-  vercel integration add neon --plan free -m region=us-east-1 --environment production --no-env-pull
+  vercel integration add neon --plan free -m region=iad1 --environment production --no-env-pull
 fi
 if ! grep -qw ADMIN_PASSWORD <<< "$variables"; then
   if [[ ! -s .env.admin ]]; then

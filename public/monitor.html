@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Asilo Digital · Control del evento</title>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="monitor.css">
+  <script src="monitor.js" defer></script>
+</head>
+<body class="studio">
+  <main class="monitor">
+    <header class="studio-header">
+      <div class="studio-name"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
+      <p class="connection-state" data-connection role="status">Conectando…</p>
+    </header>
+
+    <section class="monitor-displays" aria-labelledby="pantallas-titulo">
+      <h1 id="pantallas-titulo">Control del evento</h1>
+      <a class="launch-tv" href="pantalla.html?vista=tv" target="_blank" rel="noopener">Abrir TV del evento</a>
+      <p>La TV alterna las instrucciones y el Top 4. El QR siempre está visible. Pulsa «Activar sonido» en la TV para oír los avisos.</p>
+      <h2>Solo ranking</h2>
+      <div class="display-links">
+        <a href="pantalla.html?formato=horizontal" target="_blank" rel="noopener">
+          <span class="screen-shape" aria-hidden="true"></span><strong>Horizontal</strong><small>16:9</small>
+        </a>
+        <a href="pantalla.html?formato=vertical" target="_blank" rel="noopener">
+          <span class="screen-shape tall" aria-hidden="true"></span><strong>Vertical</strong><small>9:16</small>
+        </a>
+      </div>
+    </section>
+
+    <div class="monitor-columns">
+      <section class="monitor-card" aria-labelledby="qr-monitor">
+        <h2 id="qr-monitor">Registro de asistentes</h2>
+        <img class="qr-image" src="qr.png" alt="QR para abrir la página de participación" width="180" height="180">
+        <a class="entry-link" href="pantalla.html?formato=vertical&amp;vista=qr" target="_blank" rel="noopener">Abrir QR vertical (9:16)</a>
+        <a class="entry-link" href="participar.html" data-join target="_blank" rel="noopener">Abrir participación</a>
+      </section>
+      <section class="monitor-card" aria-labelledby="control-titulo">
+        <h2 id="control-titulo">Actividad del evento</h2>
+        <p class="monitor-counter"><strong id="total">0</strong> conexiones mutuas</p>
+        <p id="people"></p>
+        <small>A igual puntaje, gana quien lo alcanzó primero. Si fue en la misma conexión, gana quien se registró primero.</small>
+        <ol id="all"></ol>
+        <button class="monitor-secondary" id="reset">Reiniciar conexiones</button>
+        <p role="status" id="feedback"></p>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

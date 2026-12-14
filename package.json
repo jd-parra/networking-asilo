@@ -1,0 +1,13 @@
+{
+  "name": "networking-asilo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "dependencies": { "qrcode": "1.5.4" },
+  "devDependencies": { "wrangler": "^4.0.0" },
+  "engines": { "node": ">=22.16" }
+}

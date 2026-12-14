@@ -1,0 +1,17 @@
+{
+  "name": "networking-asilo",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "public",
+    "binding": "ASSETS",
+    "html_handling": "none",
+    "run_worker_first": ["/monitor.html", "/participar.html", "/pantalla.html", "/en-vivo.html"]
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "EVENT", "class_name": "NetworkingEvent" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["NetworkingEvent"] }]
+}

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Asilo Digital · Pantalla</title>
+  <link rel="stylesheet" href="estilos.css">
+  <link rel="stylesheet" href="monitor.css">
+  <script src="confeti.js" defer></script>
+  <script src="pantalla.js" defer></script>
+</head>
+<body class="screen">
+  <template id="tv">
+    <main class="tv">
+      <header>
+        <b>Asilo Digital<span>.</span></b>
+        <span id="tv-status" role="status">Conectando…</span>
+        <p id="tv-result" role="status"></p>
+        <strong id="tv-total"></strong>
+      </header>
+      <div class="tv-stage">
+        <div class="tv-window">
+          <div class="tv-slides">
+            <section class="tv-story">
+              <h1>Conoce a alguien y suma puntos</h1>
+              <ol class="tv-steps">
+              <li><span>1</span><div><strong>Escanea el QR de la TV</strong><p>Escribe tu nombre, profesión e interés y pulsa «Crear gafete».</p></div></li>
+                <li><span>2</span><div><strong>Preséntate a alguien</strong><p>Escanea el QR de su teléfono y pulsa «Enviar solicitud».</p></div></li>
+                <li><span>3</span><div><strong>Intercambien gafetes</strong><p>La otra persona pulsa «Guardar contacto». ¡Un punto para cada uno!</p></div></li>
+              </ol>
+            </section>
+            <section class="tv-ranking" aria-hidden="true">
+              <h2></h2>
+              <div class="tv-columns"><strong>Top 4</strong><span>Puntos</span></div>
+              <ol class="tv-leaders" aria-label="Participantes con más conexiones"></ol>
+            </section>
+          </div>
+        </div>
+        <aside>
+          <strong>Empieza aquí</strong>
+          <img alt="QR de registro del evento" width="450" height="450">
+          <span id="tv-caption">Abre la cámara del teléfono</span>
+        </aside>
+      </div>
+      <div class="tv-tools">
+        <button id="tv-burst" type="button">Simular 5 conexiones</button>
+        <button id="tv-sound" type="button" aria-pressed="false">Activar sonido</button>
+        <button id="tv-full" type="button">Pantalla completa</button>
+      </div>
+    </main>
+  </template>
+  <template id="qr">
+    <main class="qr-poster">
+      <header><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg>Asilo Digital</header>
+      <h1>Escanea aquí</h1>
+      <img class="qr-code" src="qr.png" alt="Código QR para participar en Asilo Digital">
+      <p>Abre el enlace<br>para participar.</p>
+    </main>
+  </template>
+  <template id="ranking">
+    <iframe src="en-vivo.html?monitor=1" data-screen title="Marcador compartido" allowfullscreen></iframe>
+  </template>
+</body>
+</html>

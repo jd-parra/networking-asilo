@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Asilo Digital · Marcador en pantalla</title>
+  <link rel="stylesheet" href="estilos.css">
+  <script src="confeti.js" defer></script>
+  <script src="marcador.js" defer></script>
+</head>
+<body class="broadcast">
+  <main class="board" aria-label="Marcador de recolección">
+    <div class="board-story">
+      <span class="demo-label"><i aria-hidden="true"></i><span data-board-label>Simulación</span></span>
+      <h1>Ranking<br><span>de QR.</span></h1>
+      <section class="leader" aria-live="polite">
+        <h2 data-lead-label></h2>
+        <strong data-lead-name></strong>
+        <p data-lead-detail></p>
+      </section>
+    </div>
+    <section class="ranking" aria-labelledby="ranking-titulo">
+      <div class="ranking-head">
+        <h2 id="ranking-titulo">Participantes</h2>
+        <span>QR recolectados</span>
+      </div>
+      <ol class="team-list" data-team-list></ol>
+      <p class="last-play" data-last-play></p>
+    </section>
+  </main>
+</body>
+</html>

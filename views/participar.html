@@ -18,6 +18,10 @@
       <button id="contacts-tab" type="button" role="tab" aria-selected="false" aria-controls="directory" tabindex="-1">Contactos<span id="requests" aria-live="polite" hidden></span></button>
       <button id="edit" type="button" role="tab" aria-selected="false" aria-controls="editor" tabindex="-1">Editar</button>
     </div>
+    <p id="request-announcement" class="sr-only" role="status"></p>
+    <button id="request-alert" type="button" class="monitor-secondary" hidden>
+      <span id="request-alert-text"></span><span>Ver solicitudes →</span>
+    </button>
     <p role="status" id="feedback">Conectando…</p>
     <div id="editor" hidden>
       <form id="register" novalidate>
@@ -103,8 +107,19 @@
     </section>
     <section id="directory" role="tabpanel" aria-labelledby="contacts-tab" tabindex="0" hidden>
       <p id="stats"></p>
-      <div id="pending"></div>
-      <p id="connection-help">Cuando recibas una solicitud, pulsa «Guardar contacto». Ambos suman un punto.</p>
+      <section id="pending" aria-labelledby="pending-title">
+        <h2 id="pending-title" tabindex="-1">Solicitudes pendientes</h2>
+        <div class="request-group">
+          <h3>Recibidas <span id="received-count"></span></h3>
+          <p id="inbox-empty" class="request-empty">No tienes solicitudes por responder.</p>
+          <ul id="received-requests" aria-label="Solicitudes recibidas"></ul>
+        </div>
+        <div class="request-group">
+          <h3>Enviadas <span id="sent-count"></span></h3>
+          <p id="outbox-empty" class="request-empty">No tienes solicitudes esperando respuesta.</p>
+          <ul id="sent-requests" aria-label="Solicitudes enviadas"></ul>
+        </div>
+      </section>
       <h2>Mis contactos</h2>
       <ul id="contacts"></ul>
     </section>

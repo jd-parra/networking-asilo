@@ -196,16 +196,16 @@
 }
 #profile[hidden], #directory[hidden] { display:none; }
 #directory { display:grid; gap:12px; overflow-wrap:anywhere; }
-#connection-help, #contacts:empty { color:var(--muted); }
+#contacts:empty { color:var(--muted); }
 #share { display:flex; align-items:center; justify-content:center; gap:9px; color:var(--link); font-weight:700; }
 #share-result { text-align:center; color:var(--muted); user-select:all; }
 #share-result:empty { display:none; }
 #directory h2 { font-size:20px; }
 #contacts li:first-child { padding-top:0; }
 #contacts li > p { margin-top:3px; }
-#profile, #register, #pending > div, #invite { display:grid; gap:12px; }
-#invite:empty, #pending:empty, #feedback:empty { display:none; }
-#pending > div, #invite { padding:16px; background:#edf4ff; border-radius:10px; margin-block:6px; }
+#profile, #register, #pending li, #invite { display:grid; gap:12px; }
+#invite:empty, #feedback:empty { display:none; }
+#pending li, #invite { padding:16px; background:#edf4ff; border-radius:10px; margin-block:6px; }
 #profile, #all, #feedback { overflow-wrap:anywhere; }
 #register input { padding:12px; font:inherit; border:1px solid #adc1df; border-radius:7px; min-width:0; }
 #register label { font-size: 15px; font-weight: 650; color: var(--ink); }
@@ -217,7 +217,7 @@
 .badge #topic { margin-top: 10px; color: var(--muted); }
 .badge p:empty { display: none; }
 .badge strong { display: block; font-size: 14px; }
-#invite, #pending > div, #contacts li { overflow-wrap: anywhere; }
+#invite, #pending li, #contacts li { overflow-wrap: anywhere; }
 #stats { font-weight:750; color:var(--blue); }
 #personal { width:min(100%,280px); margin:auto; image-rendering:pixelated; }
 #contacts, #all { list-style:none; padding:0; margin:0; }
@@ -462,3 +462,20 @@
 @media (max-width:480px) { #mission-form:not([hidden]) { grid-template-columns:1fr; } }
 #mission-error:empty { display:none; }
 .monitor .mission-controls #mission-error { color:#a81731; }
+
+
+.sr-only {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+#request-alert:not([hidden]) {
+  display:grid; justify-items:start; gap:4px; padding:10px 12px; text-align:left;
+  background:#fff5ec; color:#742f17; border-color:#edc3ac; font-weight:700;
+}
+#request-alert span + span { font-size:13px; font-weight:650; }
+#pending { display:grid; gap:10px; margin-bottom:6px; }
+.request-group { padding:12px; border:1px solid #d3def0; border-radius:9px; }
+.request-group h3 { margin:0; font-size:15px; display:flex; justify-content:space-between; align-items:center; }
+.request-group h3 span { color:var(--muted); font-variant-numeric:tabular-nums; }
+.request-group ul { padding:0; list-style:none; }
+#directory .request-empty { color:var(--muted); margin-top:6px; font-size:13px; }
+.request-group li:last-child { margin-bottom:0; }

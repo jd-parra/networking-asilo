@@ -14,6 +14,7 @@ let draftStarted = false;
 
 function showTab(id) {
   activeTab = id;
+  byId("request-alert").hidden = id === "contacts-tab" || !currentProfile?.recibidas?.length;
   for (const tab of tabs) {
     const selected = tab.id === id;
     tab.setAttribute("aria-selected", String(selected));
@@ -55,13 +56,14 @@ function addChat(container, item) {
     chat.href = "https://wa.me/" + item.whatsapp;
     chat.target = "_blank";
     chat.rel = "noopener noreferrer";
-    chat.textContent = "Escribir por WhatsApp";
-    chat.setAttribute("aria-label", "Escribir por WhatsApp a " + item.nombre);
+    chat.textContent = "Escribirle por WhatsApp";
+    chat.setAttribute("aria-label", "Escribirle por WhatsApp a " + item.nombre);
     container.append(chat);
   }
 }
 
 function renderProfile(state) {
+  const previousRequests = new Set(currentProfile?.recibidas?.map(item => item.id));
   currentProfile = state;
   byId("badge-tabs").hidden = !state.id;
   byId("name").disabled = Boolean(state.id);
@@ -74,7 +76,7 @@ function renderProfile(state) {
     byId("editor").hidden = false;
     byId("editor").removeAttribute("role");
     byId("editor").removeAttribute("aria-labelledby");
-    byId("profile").hidden = byId("directory").hidden = true;
+    byId("profile").hidden = byId("directory").hidden = byId("request-alert").hidden = true;
     return;
   }
   byId("editor").setAttribute("role", "tabpanel");
@@ -87,7 +89,19 @@ function renderProfile(state) {
     ? "Contactos, " + requests + (requests === 1 ? " solicitud recibida" : " solicitudes recibidas")
     : "Contactos");
   renderMission(state.mision);
-  byId("connection-help").hidden = Boolean(requests || state.count || state.enviadas.length);
+  const incoming = state.recibidas.filter(item => !previousRequests.has(item.id));
+  if (incoming.length) {
+    byId("request-announcement").textContent = incoming.length === 1
+      ? incoming[0].nombre + " te envió una solicitud."
+      : "Recibiste " + incoming.length + " solicitudes nuevas.";
+  } else if (!requests) {
+    byId("request-announcement").textContent = "";
+  }
+  byId("request-alert-text").textContent = requests === 1 ? "Tienes 1 solicitud recibida" : "Tienes " + requests + " solicitudes recibidas";
+  byId("received-count").textContent = requests;
+  byId("sent-count").textContent = state.enviadas.length;
+  byId("inbox-empty").hidden = Boolean(requests);
+  byId("outbox-empty").hidden = Boolean(state.enviadas.length);
   byId("who").textContent = state.name;
   byId("role").textContent = state.profesion || "";
   byId("topic").textContent = state.interes ? "Hablemos de " + state.interes : "";
@@ -107,23 +121,22 @@ function renderProfile(state) {
     invite.textContent = matched.nombre + " ya está en tus contactos.";
     addChat(invite, matched);
   }
-  const pending = byId("pending");
-  pending.replaceChildren();
-  for (const item of state.recibidas) {
-    const div = document.createElement("div");
-    div.textContent = item.nombre + " quiere intercambiar gafetes contigo.";
-    showBadgeDetails(div, item);
+  byId("received-requests").replaceChildren(...state.recibidas.map(item => {
+    const row = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = item.nombre;
+    row.append(name);
+    showBadgeDetails(row, item);
+    row.append(button("Guardar contacto", "aceptar", item.id), button("Rechazar", "rechazar", item.id));
+    return row;
+  }));
+  byId("sent-requests").replaceChildren(...state.enviadas.map(item => {
+    const row = document.createElement("li");
     const detail = document.createElement("p");
-    detail.textContent = "Al guardar, ambos suman un punto y reciben el gafete del otro.";
-    div.append(detail, button("Guardar contacto", "aceptar", item.id), button("Rechazar", "rechazar", item.id));
-    pending.append(div);
-  }
-  for (const item of state.enviadas) {
-    const div = document.createElement("div");
-    div.textContent = "Esperando a " + item.nombre;
-    div.append(button("Cancelar solicitud", "cancelar", item.id));
-    pending.append(div);
-  }
+    detail.textContent = "Esperando respuesta de " + item.nombre + ".";
+    row.append(detail, button("Cancelar solicitud", "cancelar", item.id));
+    return row;
+  }));
   const list = byId("contacts");
   list.replaceChildren();
   for (const item of state.contactos) {
@@ -358,6 +371,10 @@ if (control) {
     if (confirm("¿Borrar las conexiones y solicitudes, y terminar la misión? Se conservarán los gafetes.")) submit({accion:"reiniciar"});
   };
 } else {
+  byId("request-alert").onclick = () => {
+    showTab("contacts-tab");
+    byId("pending-title").focus();
+  };
   tabs.forEach((tab, index) => {
     tab.onclick = () => showTab(tab.id);
     tab.onkeydown = event => {

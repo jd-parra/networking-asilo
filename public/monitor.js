@@ -8,7 +8,26 @@ let last = "";
 let busy = false;
 let revision = 0;
 let currentProfile;
-let editing = false;
+const tabs = [...document.querySelectorAll("#badge-tabs [role=tab]")];
+let activeTab = "badge-tab";
+let draftStarted = false;
+
+function showTab(id) {
+  activeTab = id;
+  for (const tab of tabs) {
+    const selected = tab.id === id;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    byId(tab.getAttribute("aria-controls")).hidden = !selected;
+  }
+  if (id === "edit" && !draftStarted) {
+    byId("name").value = currentProfile.name;
+    byId("profession").value = currentProfile.profesion || "";
+    byId("interest").value = currentProfile.interes || "";
+    byId("whatsapp").value = currentProfile.whatsapp ? "+" + currentProfile.whatsapp : "";
+    draftStarted = true;
+  }
+}
 
 function button(text, action, id) {
   const node = document.createElement("button");
@@ -43,13 +62,30 @@ function addChat(container, item) {
 
 function renderProfile(state) {
   currentProfile = state;
-  if (!state.id) editing = false;
-  byId("register").hidden = Boolean(state.id) && !editing;
-  byId("profile").hidden = !state.id || editing;
-  byId("name").disabled = editing;
-  byId("cancel-edit").hidden = !editing;
-  byId("save").textContent = editing ? "Guardar cambios" : "Crear gafete";
-  if (!state.id) return;
+  byId("badge-tabs").hidden = !state.id;
+  byId("name").disabled = Boolean(state.id);
+  byId("cancel-edit").hidden = !state.id;
+  byId("save").textContent = state.id ? "Guardar cambios" : "Crear gafete";
+  byId("register").querySelector("h1").textContent = state.id ? "Editar gafete" : "Tu gafete";
+  if (!state.id) {
+    activeTab = "badge-tab";
+    draftStarted = false;
+    byId("editor").hidden = false;
+    byId("editor").removeAttribute("role");
+    byId("editor").removeAttribute("aria-labelledby");
+    byId("profile").hidden = byId("directory").hidden = true;
+    return;
+  }
+  byId("editor").setAttribute("role", "tabpanel");
+  byId("editor").setAttribute("aria-labelledby", "edit");
+  showTab(activeTab);
+  const requests = state.recibidas.length;
+  byId("requests").hidden = !requests;
+  byId("requests").textContent = requests || "";
+  byId("contacts-tab").setAttribute("aria-label", requests
+    ? "Contactos, " + requests + (requests === 1 ? " solicitud recibida" : " solicitudes recibidas")
+    : "Contactos");
+  byId("connection-help").hidden = Boolean(requests || state.count || state.enviadas.length);
   byId("who").textContent = state.name;
   byId("role").textContent = state.profesion || "";
   byId("topic").textContent = state.interes ? "Hablemos de " + state.interes : "";
@@ -77,7 +113,7 @@ function renderProfile(state) {
     div.textContent = item.nombre + " quiere intercambiar gafetes contigo.";
     showBadgeDetails(div, item);
     const detail = document.createElement("p");
-    detail.textContent = "Ambos guardarán el gafete del otro en «Mis contactos» de esta ronda.";
+    detail.textContent = "Al guardar, ambos suman un punto y reciben el gafete del otro.";
     div.append(detail, button("Guardar contacto", "aceptar", item.id), button("Rechazar", "rechazar", item.id));
     pending.append(div);
   }
@@ -157,8 +193,14 @@ async function submit(body) {
     });
     const result = await response.json();
     feedback.textContent = result.error || "";
+    if (response.ok && body.accion === "solicitar") {
+      code = "";
+      history.replaceState(null, "", location.pathname);
+      showTab("contacts-tab");
+    }
     if (response.ok && body.accion === "gafete") {
-      editing = false;
+      draftStarted = false;
+      showTab("badge-tab");
       last = "";
     }
     await refresh();
@@ -188,24 +230,27 @@ if (control) {
     if (confirm("¿Borrar las conexiones y solicitudes? Se conservarán los perfiles.")) submit({accion:"reiniciar"});
   };
 } else {
-  byId("edit").onclick = () => {
-    editing = true;
-    byId("name").value = currentProfile.name;
-    byId("profession").value = currentProfile.profesion || "";
-    byId("interest").value = currentProfile.interes || "";
-    byId("whatsapp").value = currentProfile.whatsapp ? "+" + currentProfile.whatsapp : "";
-    renderProfile(currentProfile);
-    byId("profession").focus();
-  };
+  tabs.forEach((tab, index) => {
+    tab.onclick = () => showTab(tab.id);
+    tab.onkeydown = event => {
+      const next = {ArrowRight:index+1, ArrowLeft:index-1, Home:0, End:tabs.length-1}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      const target = tabs[(next + tabs.length) % tabs.length];
+      showTab(target.id);
+      target.focus();
+    };
+  });
   byId("cancel-edit").onclick = () => {
-    editing = false;
+    draftStarted = false;
     feedback.textContent = "";
-    renderProfile(currentProfile);
+    showTab("badge-tab");
+    byId("badge-tab").focus();
   };
   byId("register").onsubmit = event => {
     event.preventDefault();
     submit({
-      accion: editing ? "gafete" : "registro",
+      accion: currentProfile?.id ? "gafete" : "registro",
       nombre: byId("name").value,
       profesion: byId("profession").value,
       interes: byId("interest").value,

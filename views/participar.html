@@ -13,25 +13,31 @@
 <body class="studio join-page">
   <main class="monitor-card join-card">
     <div class="studio-name"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
-    <form id="register" hidden>
-      <h1>Tu gafete</h1>
-      <label for="name">Nombre o alias público</label>
-      <input id="name" maxlength="32" autocomplete="nickname" required pattern=".*\S.*">
-      <label for="profession">Profesión u oficio</label>
-      <input id="profession" maxlength="48" autocomplete="organization-title" placeholder="Ej. Diseñadora gráfica" required pattern=".*\S.*">
-      <label for="interest">¿De qué te gustaría hablar?</label>
-      <input id="interest" maxlength="72" placeholder="Ej. Fotografía de viajes" required pattern=".*\S.*">
-      <label for="whatsapp">WhatsApp (opcional)</label>
-      <input id="whatsapp" type="tel" autocomplete="tel" maxlength="32" placeholder="+58 412 1234567" aria-describedby="whatsapp-help">
-      <p id="whatsapp-help">Incluye el código de país. Solo tus contactos confirmados podrán ver tu número y escribirte.</p>
-      <p>Tu nombre, tus conexiones y tus puntos pueden aparecer en la TV. Otros participantes podrán ver tu gafete.</p>
-      <button class="monitor-primary" id="save">Crear gafete</button>
-      <button class="monitor-secondary" type="button" id="cancel-edit" hidden>Cancelar</button>
-    </form>
+    <div id="badge-tabs" role="tablist" aria-label="Mi perfil" hidden>
+      <button id="badge-tab" type="button" role="tab" aria-selected="true" aria-controls="profile">Mi gafete</button>
+      <button id="contacts-tab" type="button" role="tab" aria-selected="false" aria-controls="directory" tabindex="-1">Contactos<span id="requests" aria-live="polite" hidden></span></button>
+      <button id="edit" type="button" role="tab" aria-selected="false" aria-controls="editor" tabindex="-1">Editar</button>
+    </div>
     <p role="status" id="feedback">Conectando…</p>
-    <section id="profile" hidden>
+    <div id="editor" hidden>
+      <form id="register">
+        <h1>Tu gafete</h1>
+        <label for="name">Nombre o alias público</label>
+        <input id="name" maxlength="32" autocomplete="nickname" required pattern=".*\S.*">
+        <label for="profession">Profesión u oficio</label>
+        <input id="profession" maxlength="48" autocomplete="organization-title" placeholder="Ej. Diseñadora gráfica" required pattern=".*\S.*">
+        <label for="interest">¿De qué te gustaría hablar?</label>
+        <input id="interest" maxlength="72" placeholder="Ej. Fotografía de viajes" required pattern=".*\S.*">
+        <label for="whatsapp">WhatsApp (opcional)</label>
+        <input id="whatsapp" type="tel" autocomplete="tel" maxlength="32" placeholder="+58 412 1234567" aria-describedby="whatsapp-help">
+        <p id="whatsapp-help">Incluye el código de país. Solo tus contactos confirmados podrán ver tu número y escribirte.</p>
+        <p>Tu nombre, tus conexiones y tus puntos pueden aparecer en la TV. Otros participantes podrán ver tu gafete.</p>
+        <button class="monitor-primary" id="save">Crear gafete</button>
+        <button class="monitor-secondary" type="button" id="cancel-edit" hidden>Cancelar</button>
+      </form>
+    </div>
+    <section id="profile" role="tabpanel" aria-labelledby="badge-tab" hidden>
       <div id="invite"></div>
-      <div id="pending"></div>
       <section class="badge">
         <h1 id="who"></h1>
         <p id="role"></p>
@@ -51,10 +57,12 @@
         <button type="button" class="monitor-primary" id="choose-qr">Leer QR de una foto</button>
         <button type="button" class="monitor-secondary" id="close-scan">Cerrar</button>
       </dialog>
-      <p id="stats"></p>
-      <button id="edit" class="monitor-secondary" type="button">Editar gafete</button>
-      <p>Si recibes una solicitud, pulsa «Guardar contacto». Ambos suman un punto.</p>
       <a id="share" class="entry-link">Mi enlace personal</a>
+    </section>
+    <section id="directory" role="tabpanel" aria-labelledby="contacts-tab" tabindex="0" hidden>
+      <p id="stats"></p>
+      <div id="pending"></div>
+      <p id="connection-help">Cuando recibas una solicitud, pulsa «Guardar contacto». Ambos suman un punto.</p>
       <h2>Mis contactos</h2>
       <ul id="contacts"></ul>
     </section>

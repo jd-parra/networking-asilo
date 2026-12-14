@@ -57,7 +57,7 @@
 .monitor-primary { color: #fff; background: var(--blue); border-color: transparent; font-weight: 850; }
 .monitor-primary:disabled, .monitor-secondary:disabled { opacity: .6; cursor: default; }
 .monitor-feedback { min-height: 1.3em; font-size: 14px; color: var(--link); }
-.join-page { display: grid; place-items: center; padding: 13px; }
+.join-page { display: grid; place-items: start center; padding: 13px; }
 .join-card { width: min(100%, 390px); padding: 24px; }
 .join-card h1 { font-size: 35px; letter-spacing: -.06em; }
 .join-token { width: 100px; height: 100px; object-fit: contain; }
@@ -181,7 +181,27 @@
   .registration-tools a, .registration-tools button { font-size:13px; }
 }
 
-#register[hidden], #profile[hidden] { display:none; }
+#badge-tabs:not([hidden]) {
+  display:grid; grid-template-columns:1fr 1.25fr .75fr;
+  border-radius:12px; background:#edf3fd; padding:4px;
+}
+#badge-tabs button {
+  display:flex; align-items:center; justify-content:center; gap:4px;
+  font-size:clamp(12px,3.5vw,14px); font-weight:700; border:0; padding:0 2px;
+  min-height:44px; border-radius:9px; color:#41577a; background:transparent;
+}
+#badge-tabs [aria-selected="true"] { background:#074ed1; color:white; }
+#requests:not([hidden]) {
+  background:#b71c38; color:white; border-radius:20px; padding:2px 5px;
+  font-size:11px; min-width:18px; font-variant-numeric:tabular-nums;
+}
+#profile[hidden], #directory[hidden] { display:none; }
+#directory { display:grid; gap:12px; overflow-wrap:anywhere; }
+#connection-help, #contacts:empty { color:var(--muted); }
+#share { justify-self:center; font-size:14px; padding:6px; }
+#directory h2 { font-size:20px; }
+#contacts li:first-child { padding-top:0; }
+#contacts li > p { margin-top:3px; }
 #profile, #register, #pending > div, #invite { display:grid; gap:12px; }
 #invite:empty, #pending:empty, #feedback:empty { display:none; }
 #pending > div, #invite { padding:16px; background:#edf4ff; border-radius:10px; margin-block:6px; }
@@ -216,7 +236,7 @@
   font-weight: 750;
 }
 .whatsapp-link:hover { background: #065639; }
-#profile p, #register p { font-size:15px; line-height:1.5; }
+#profile p, #register p, #directory p { font-size:15px; line-height:1.5; }
 
 .tv {
   --unit: min(1vw, 1.77778vh);

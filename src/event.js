@@ -1,17 +1,23 @@
-export class Invalid extends Error {}
+export class Invalid extends Error {
+  constructor(message, field) {
+    super(message);
+    this.field = field;
+  }
+}
 
 function field(data, key, max, required = false) {
   const value = data[key] ?? "";
   if (typeof value !== "string" || value.length > max || (required && !value.trim())) {
-    throw new Invalid("Revisa el campo " + key + ".");
+    throw new Invalid("Revisa este campo.", key);
   }
   return value.trim().replace(/\s+/g, " ");
 }
 
 function badge(data) {
-  const phone = field(data, "whatsapp", 32).replace(/[ ()-]/g, "").replace(/^\+/, "");
-  if (phone && !/^[1-9][0-9]{7,14}$/.test(phone)) {
-    throw new Invalid("Incluye el código de país, por ejemplo +58 412 1234567.");
+  const rawPhone = field(data, "whatsapp", 32);
+  const phone = rawPhone.replace(/[ ()-]/g, "").replace(/^\+/, "");
+  if (rawPhone && !/^[1-9][0-9]{7,14}$/.test(phone)) {
+    throw new Invalid("Escribe un número válido con su código de país.", "whatsapp");
   }
   return [field(data, "profesion", 48, true), field(data, "interes", 72, true), phone];
 }
@@ -49,13 +55,24 @@ export class EventStore {
         return { id:p.id, name:p.name, count:p.count, puesto:p.puesto };
       });
     const [last] = await this.query("SELECT COALESCE(MAX(id),0) AS cursor FROM activity");
-    this.cache = { people, sessions, codes, ranking, conexiones, cursor:last.cursor };
+    const [settings] = await this.query("SELECT mission_goal,mission_start FROM event_version WHERE id=1");
+    const goal = settings.mission_goal;
+    let mission = null;
+    if (goal !== null) {
+      let completed = 0;
+      for (const person of people.values()) {
+        person.missionCount = person.links.filter(link => link.confirmed > settings.mission_start).length;
+        if (person.missionCount >= goal) completed++;
+      }
+      mission = { meta:goal, completaron:completed };
+    }
+    this.cache = { people, sessions, codes, ranking, conexiones, cursor:last.cursor, mission };
     return this.cache;
   }
 
   async state(url) {
-    const { ranking, conexiones, cursor } = await this.snapshot();
-    const state = { ranking, conexiones, participar:url.origin + "/registro" };
+    const { ranking, conexiones, cursor, mission } = await this.snapshot();
+    const state = { ranking, conexiones, participar:url.origin + "/registro", mision:mission };
     if (url.searchParams.has("tv")) {
       state.ranking = ranking.slice(0,4).filter(p => p.count);
       const since = url.searchParams.get("desde");
@@ -67,12 +84,13 @@ export class EventStore {
   }
 
   async profile(session, code) {
-    const { people, sessions, codes } = await this.snapshot();
+    const { people, sessions, codes, mission } = await this.snapshot();
     const me = sessions.get(session);
     if (!me) return {};
     const { id, name, profesion, interes, whatsapp, count, puesto } = me;
     const result = { id, name, profesion, interes, whatsapp, count, puesto, codigo:me.code,
       contactos:[], recibidas:[], enviadas:[] };
+    if (mission) result.mision = { meta:mission.meta, avance:Math.min(me.missionCount, mission.meta) };
     const target = codes.get(code);
     if (code) {
       if (!target) result.aviso = "Este código no pertenece a la ronda.";
@@ -94,7 +112,20 @@ export class EventStore {
     return result;
   }
 
+  async startMission(goal) {
+    const { ranking, cursor, mission } = await this.snapshot();
+    if (![1, 3, 5].includes(goal)) throw new Invalid("Elige una misión válida.");
+    if (mission) throw new Invalid("Termina la misión activa antes de empezar otra.");
+    if (ranking.length <= goal) throw new Invalid("Necesitas al menos " + (goal + 1) + " asistentes para esta misión.");
+    await this.query("UPDATE event_version SET mission_goal=$1, mission_start=$2 WHERE id=1", goal, cursor);
+  }
+
+  async endMission() {
+    await this.query("UPDATE event_version SET mission_goal=NULL, mission_start=NULL WHERE id=1");
+  }
+
   async reset() {
+    await this.endMission();
     this.cache = null;
     await this.query("DELETE FROM links");
     await this.query("DELETE FROM activity");

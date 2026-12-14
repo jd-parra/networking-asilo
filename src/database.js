@@ -4,7 +4,9 @@ import { handleEvent } from "./router.js";
 export async function initialize(query) {
   await query("SELECT pg_advisory_xact_lock(7040281)");
   await query("CREATE TABLE IF NOT EXISTS event_version (id INTEGER PRIMARY KEY, revision INTEGER NOT NULL)");
-  await query("INSERT INTO event_version VALUES(1,0) ON CONFLICT DO NOTHING");
+  await query("INSERT INTO event_version(id,revision) VALUES(1,0) ON CONFLICT DO NOTHING");
+  await query("ALTER TABLE event_version ADD COLUMN IF NOT EXISTS mission_goal INTEGER");
+  await query("ALTER TABLE event_version ADD COLUMN IF NOT EXISTS mission_start INTEGER");
   await query(`CREATE TABLE IF NOT EXISTS people (
     id SERIAL PRIMARY KEY, session TEXT UNIQUE NOT NULL, code TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL, profesion TEXT NOT NULL, interes TEXT NOT NULL, whatsapp TEXT NOT NULL

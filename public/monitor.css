@@ -437,3 +437,28 @@
 }
 #camera { display:block; width:100%; height:100%; object-fit:cover; }
 #scanner button { min-height:46px; }
+
+.phone-field {
+  display:grid; gap:8px; min-width:0; margin:0;
+  padding:12px; border:1px solid #d3def0; border-radius:9px;
+}
+.phone-field legend { font-size:15px; font-weight:750; padding:0 4px; }
+#register select { width:100%; background:white; font-size:16px; }
+#register .field-error { color:#a81731; font-size:14px; font-weight:650; }
+.field-error:empty { display:none; }
+#register [aria-invalid="true"] { border-color:#b51e39; background:#fff4f5; }
+.current-mission {
+  padding:12px 14px; border:1px solid #bacff7; background:#f0f5ff; border-radius:9px; color:var(--ink);
+}
+.current-mission p { margin:4px 0; }
+.current-mission progress { width:100%; height:8px; accent-color:#074ed1; }
+.current-mission[data-completed="true"] progress { accent-color:#08754e; }
+.monitor .mission-controls { margin-bottom:20px; }
+#mission-form:not([hidden]) { grid-template-columns:minmax(0,1fr) auto; align-items:end; }
+#mission-form[hidden] { display:none; }
+#mission-form label { grid-column:1/-1; }
+#mission-form select { min-width:0; }
+#mission-end { justify-self:start; }
+@media (max-width:480px) { #mission-form:not([hidden]) { grid-template-columns:1fr; } }
+#mission-error:empty { display:none; }
+.monitor .mission-controls #mission-error { color:#a81731; }

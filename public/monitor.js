@@ -24,7 +24,8 @@ function showTab(id) {
     byId("name").value = currentProfile.name;
     byId("profession").value = currentProfile.profesion || "";
     byId("interest").value = currentProfile.interes || "";
-    byId("whatsapp").value = currentProfile.whatsapp ? "+" + currentProfile.whatsapp : "";
+    fillPhone(currentProfile.whatsapp);
+    clearFormErrors();
     draftStarted = true;
   }
 }
@@ -85,6 +86,7 @@ function renderProfile(state) {
   byId("contacts-tab").setAttribute("aria-label", requests
     ? "Contactos, " + requests + (requests === 1 ? " solicitud recibida" : " solicitudes recibidas")
     : "Contactos");
+  renderMission(state.mision);
   byId("connection-help").hidden = Boolean(requests || state.count || state.enviadas.length);
   byId("who").textContent = state.name;
   byId("role").textContent = state.profesion || "";
@@ -134,7 +136,39 @@ function renderProfile(state) {
   if (!state.count) list.textContent = "Aquí verás los gafetes que guardes durante esta ronda.";
 }
 
+function renderMission(mission) {
+  const card = byId("current-mission");
+  card.hidden = !mission;
+  if (!mission) return;
+  const completed = mission.avance >= mission.meta;
+  card.dataset.completed = String(completed);
+  byId("mission-progress").textContent = completed
+    ? "¡Misión completada! · " + mission.avance + " de " + mission.meta
+    : mission.avance + " de " + mission.meta + " conexiones nuevas";
+  byId("mission-meter").max = mission.meta;
+  byId("mission-meter").value = mission.avance;
+}
+
+let controlState;
+function renderMissionControls() {
+  const status = byId("mission-status");
+  const online = byId("reset").dataset.online === "true";
+  const mission = controlState?.mision;
+  const goal = Number(byId("mission-goal").value);
+  const ready = (controlState?.ranking.length ?? 0) > goal;
+  byId("mission-form").hidden = Boolean(mission);
+  byId("mission-start").disabled = !online || !ready;
+  byId("mission-end").hidden = !mission;
+  byId("mission-end").disabled = !online;
+  if (!online) status.textContent = "Esperando conexión con el evento.";
+  else if (mission) status.textContent = "Activa · " + mission.meta + (mission.meta === 1 ? " conexión por persona · " : " conexiones por persona · ") + mission.completaron + " completaron";
+  else if (!ready) status.textContent = "Necesitas al menos " + (goal + 1) + " asistentes para esta misión.";
+  else status.textContent = "El progreso empieza a contar al activar la misión.";
+}
+
 function renderControl(state) {
+  controlState = state;
+  renderMissionControls();
   byId("total").textContent = state.conexiones;
   byId("people").textContent = state.ranking.length;
   byId("reset").disabled = !state.ranking.length;
@@ -158,6 +192,8 @@ function setConnection(connected) {
   const label = document.querySelector("[data-connection]");
   label.textContent = connected ? "En línea" : "Sin conexión";
   label.classList.toggle("connected", connected);
+  byId("reset").dataset.online = String(connected);
+  renderMissionControls();
   byId("reset").disabled = !connected || !Number(byId("people").textContent);
 }
 
@@ -182,16 +218,98 @@ async function refresh() {
   }
 }
 
+const formFields = {
+  nombre: ["name", "Escribe tu nombre o alias."],
+  profesion: ["profession", "Escribe tu profesión u oficio."],
+  interes: ["interest", "Escribe un tema del que quieras hablar."],
+  whatsapp: ["whatsapp", ""]
+};
+
+function setFieldError(key, message) {
+  const [id] = formFields[key];
+  const input = byId(id);
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+  byId(id + "-error").textContent = message;
+}
+
+function clearFormErrors() {
+  for (const key of Object.keys(formFields)) setFieldError(key, "");
+  byId("form-error").textContent = "";
+}
+
+function updatePhoneHint() {
+  const prefix = byId("phone-prefix").value;
+  const phone = byId("whatsapp");
+  phone.autocomplete = prefix ? "tel-national" : "tel";
+  phone.placeholder = prefix === "58" ? "412 1234567" : prefix ? "Número sin código de país" : "+58 412 1234567";
+}
+
+function fillPhone(number) {
+  if (!number) {
+    byId("whatsapp").value = "";
+    return;
+  }
+  const options = [...byId("phone-prefix").options].filter(option => option.value);
+  const prefix = options.map(option => option.value).sort((a,b) => b.length - a.length)
+    .find(value => number.startsWith(value)) ?? "";
+  byId("phone-prefix").value = prefix;
+  byId("whatsapp").value = prefix ? number.slice(prefix.length) : "+" + number;
+  updatePhoneHint();
+}
+
+function readBadgeForm() {
+  clearFormErrors();
+  const result = {};
+  let firstError;
+  for (const [key,[id,required]] of Object.entries(formFields)) {
+    const field = byId(id);
+    const value = field.value.trim();
+    result[key] = value;
+    if (required && !field.disabled && !value) {
+      setFieldError(key, required);
+      firstError ??= field;
+    }
+  }
+
+  if (result.whatsapp) {
+    const phone = result.whatsapp.replace(/[ ()-]/g, "");
+    const prefix = byId("phone-prefix").value;
+    const international = phone.startsWith("+");
+    const digits = international ? phone.slice(1) : prefix + phone;
+    if ((!international && !prefix) || !/^\d{6,15}$/.test(phone.replace(/^\+/, "")) || !/^[1-9]\d{7,14}$/.test(digits)) {
+      setFieldError("whatsapp", prefix ? "Escribe un número de WhatsApp válido." : "Incluye un código internacional, por ejemplo +58.");
+      firstError ??= byId("whatsapp");
+    } else {
+      result.whatsapp = digits;
+    }
+  }
+  if (firstError) {
+    firstError.focus();
+    return null;
+  }
+  return result;
+}
+
 async function submit(body) {
   if (busy) return;
   busy = true;
   revision++;
+  const badgeForm = body.accion === "registro" || body.accion === "gafete";
+  const missionAction = body.accion === "activar-mision" || body.accion === "terminar-mision";
+  const status = badgeForm ? byId("form-error") : missionAction ? byId("mission-error") : feedback;
+  if (badgeForm) byId("save").disabled = true;
   try {
     const response = await fetch(control ? "api/control" : "api/participar", {
       method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)
     });
     const result = await response.json();
-    feedback.textContent = result.error || "";
+    if (badgeForm && result.error) {
+      if (Object.hasOwn(formFields, result.campo)) {
+        setFieldError(result.campo, result.error);
+        byId(formFields[result.campo][0]).focus();
+      } else byId("form-error").textContent = result.error;
+    } else status.textContent = result.error || "";
     if (response.ok && body.accion === "solicitar") {
       code = "";
       history.replaceState(null, "", location.pathname);
@@ -205,9 +323,10 @@ async function submit(body) {
     await refresh();
     if (response.ok && body.accion === "aceptar") byId("contacts").scrollIntoView({block:"center"});
   } catch {
-    feedback.textContent = "No se pudo verificar la acción. Revisa tu conexión.";
+    status.textContent = "No se pudo verificar la acción. Revisa tu conexión.";
   } finally {
     busy = false;
+    if (badgeForm) byId("save").disabled = false;
   }
 }
 
@@ -227,8 +346,16 @@ if (control) {
   byId("copy-link").onclick = () => copyLink(
     document.querySelector("[data-join]").href, byId("copy-result"), "Enlace de registro copiado."
   );
+  byId("mission-goal").onchange = renderMissionControls;
+  byId("mission-form").onsubmit = event => {
+    event.preventDefault();
+    submit({accion:"activar-mision", meta:Number(byId("mission-goal").value)});
+  };
+  byId("mission-end").onclick = () => {
+    if (confirm("¿Terminar la misión activa? Los puntos y las conexiones se conservan.")) submit({accion:"terminar-mision"});
+  };
   byId("reset").onclick = () => {
-    if (confirm("¿Borrar las conexiones y solicitudes? Se conservarán los perfiles.")) submit({accion:"reiniciar"});
+    if (confirm("¿Borrar las conexiones y solicitudes, y terminar la misión? Se conservarán los gafetes.")) submit({accion:"reiniciar"});
   };
 } else {
   tabs.forEach((tab, index) => {
@@ -248,15 +375,18 @@ if (control) {
     showTab("badge-tab");
     byId("badge-tab").focus();
   };
+  for (const [key,[id]] of Object.entries(formFields)) {
+    byId(id).addEventListener("input", () => setFieldError(key, ""));
+  }
+  byId("phone-prefix").onchange = () => {
+    updatePhoneHint();
+    setFieldError("whatsapp", "");
+  };
   byId("register").onsubmit = event => {
     event.preventDefault();
-    submit({
-      accion: currentProfile?.id ? "gafete" : "registro",
-      nombre: byId("name").value,
-      profesion: byId("profession").value,
-      interes: byId("interest").value,
-      whatsapp: byId("whatsapp").value
-    });
+    if (busy) return;
+    const badge = readBadgeForm();
+    if (badge) submit({accion:currentProfile?.id ? "gafete" : "registro", ...badge});
   };
   byId("share").onclick = async () => {
     const url = location.origin + "/registro#" + currentProfile.codigo;

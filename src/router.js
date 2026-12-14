@@ -56,7 +56,7 @@ export async function route(request, env) {
     try {
       return await env.event(request);
     } catch (error) {
-      if (error instanceof Invalid) return fail(409,error.message);
+      if (error instanceof Invalid) return json({error:error.message, campo:error.field}, 409);
       throw error;
     }
   }
@@ -85,8 +85,13 @@ export async function handleEvent(request, store) {
   }
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return fail(400,"Solicitud inválida.");
-  if (url.pathname === "/api/control" && body.accion === "reiniciar") {
-    await store.reset();
+  if (url.pathname === "/api/control") {
+    switch (body.accion) {
+      case "reiniciar": await store.reset(); break;
+      case "activar-mision": await store.startMission(body.meta); break;
+      case "terminar-mision": await store.endMission(); break;
+      default: throw new Invalid("Acción inválida.");
+    }
   } else if (url.pathname === "/api/participar") {
     await store.change(id, body);
   } else {

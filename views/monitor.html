@@ -68,6 +68,22 @@
       </section>
     </div>
 
+    <section class="monitor-card mission-controls" aria-labelledby="missions-heading">
+      <h2 id="missions-heading">Misiones del evento</h2>
+      <p id="mission-status" role="status">Esperando datos del evento…</p>
+      <form id="mission-form">
+        <label for="mission-goal">Meta por persona</label>
+        <select id="mission-goal">
+          <option value="1">Rompe el hielo · 1 conexión</option>
+          <option value="3">Amplía tu red · 3 conexiones</option>
+          <option value="5">Conecta con cinco · 5 conexiones</option>
+        </select>
+        <button id="mission-start" class="monitor-primary" type="submit" disabled>Activar misión</button>
+      </form>
+      <p id="mission-error" role="alert"></p>
+      <button id="mission-end" class="monitor-secondary" type="button" hidden>Terminar misión</button>
+    </section>
+
     <details class="operator-options">
       <summary>Mostrar solo el ranking</summary>
       <div class="display-links">
@@ -77,7 +93,7 @@
     </details>
     <details class="operator-options">
       <summary>Administrar la ronda</summary>
-      <p>Reiniciar borra los puntos, las conexiones y las solicitudes de todos. Los gafetes se conservan.</p>
+      <p>Reiniciar borra los puntos, las conexiones y las solicitudes de todos, y termina la misión activa. Los gafetes se conservan.</p>
       <button class="monitor-secondary" id="reset" type="button" disabled>Reiniciar conexiones</button>
     </details>
   </main>

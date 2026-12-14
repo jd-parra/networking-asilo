@@ -71,6 +71,7 @@
     <section class="monitor-card mission-controls" aria-labelledby="missions-heading">
       <h2 id="missions-heading">Misiones del evento</h2>
       <p id="mission-status" role="status">Esperando datos del evento…</p>
+      <p id="mission-rule" hidden></p>
       <form id="mission-form">
         <div>
           <label for="mission-title">Nombre de la misión</label>
@@ -79,6 +80,11 @@
         <div>
           <label for="mission-description">Descripción (opcional)</label>
           <textarea id="mission-description" maxlength="160" rows="2" placeholder="Presenta a una persona con quien quieras volver a hablar."></textarea>
+        </div>
+        <div class="mission-professions">
+          <label for="mission-professions">Profesiones válidas (opcional)</label>
+          <input id="mission-professions" maxlength="160" placeholder="Abogado, abogada" aria-describedby="mission-professions-help">
+          <p id="mission-professions-help">Separa las opciones con comas. Al menos una conexión nueva debe coincidir con la profesión que figura en el gafete.</p>
         </div>
         <div>
           <label for="mission-goal">Conexiones nuevas por persona</label>

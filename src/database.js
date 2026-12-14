@@ -9,7 +9,8 @@ export async function initialize(query) {
   await query(`ALTER TABLE event_version
     ADD COLUMN IF NOT EXISTS mission_start INTEGER,
     ADD COLUMN IF NOT EXISTS mission_title TEXT,
-    ADD COLUMN IF NOT EXISTS mission_description TEXT`);
+    ADD COLUMN IF NOT EXISTS mission_description TEXT,
+    ADD COLUMN IF NOT EXISTS mission_professions TEXT`);
   await query(`CREATE TABLE IF NOT EXISTS people (
     id SERIAL PRIMARY KEY, session TEXT UNIQUE NOT NULL, code TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL, profesion TEXT NOT NULL, interes TEXT NOT NULL, whatsapp TEXT NOT NULL
@@ -18,6 +19,9 @@ export async function initialize(query) {
     id SERIAL PRIMARY KEY, sender INTEGER REFERENCES people(id) NOT NULL,
     recipient INTEGER REFERENCES people(id) NOT NULL, confirmed INTEGER, CHECK(sender <> recipient)
   )`);
+  await query(`ALTER TABLE links
+    ADD COLUMN IF NOT EXISTS sender_profession TEXT,
+    ADD COLUMN IF NOT EXISTS recipient_profession TEXT`);
   await query("CREATE UNIQUE INDEX IF NOT EXISTS event_pair ON links(least(sender,recipient),greatest(sender,recipient))");
   await query("CREATE TABLE IF NOT EXISTS activity (id SERIAL PRIMARY KEY, primero TEXT, segundo TEXT)");
 }

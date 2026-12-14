@@ -22,6 +22,10 @@ function badge(data) {
   return [field(data, "profesion", 48, true), field(data, "interes", 72, true), phone];
 }
 
+function normalizeProfession(value) {
+  return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
+}
+
 export class EventStore {
   constructor(query) {
     this.query = query;
@@ -55,18 +59,27 @@ export class EventStore {
         return { id:p.id, name:p.name, count:p.count, puesto:p.puesto };
       });
     const [last] = await this.query("SELECT COALESCE(MAX(id),0) AS cursor FROM activity");
-    const [settings] = await this.query("SELECT mission_goal,mission_start,mission_title,mission_description FROM event_version WHERE id=1");
+    const [settings] = await this.query("SELECT mission_goal,mission_start,mission_title,mission_description,mission_professions FROM event_version WHERE id=1");
     const goal = settings.mission_goal;
     let mission = null;
     if (goal !== null) {
       let completed = 0;
+      const professions = settings.mission_professions?.split(", ") ?? [];
+      const valid = new Set(professions.map(normalizeProfession));
       for (const person of people.values()) {
-        person.missionCount = person.links.filter(link => link.confirmed > settings.mission_start).length;
-        if (person.missionCount >= goal) completed++;
+        const connections = person.links.filter(link => link.confirmed > settings.mission_start);
+        person.missionCount = connections.length;
+        person.missionProfessionMatched = valid.size === 0 || connections.some(link => {
+          const profession = link.sender === person.id ? link.recipient_profession : link.sender_profession;
+          return profession != null && valid.has(normalizeProfession(profession));
+        });
+        person.missionCompleted = person.missionCount >= goal && person.missionProfessionMatched;
+        if (person.missionCompleted) completed++;
       }
       mission = { meta:goal, completaron:completed,
         titulo:settings.mission_title ?? "Misión del evento",
-        descripcion:settings.mission_description ?? "" };
+        descripcion:settings.mission_description ?? "",
+        ...(professions.length ? { profesiones:professions } : {}) };
     }
     this.cache = { people, sessions, codes, ranking, conexiones, cursor:last.cursor, mission };
     return this.cache;
@@ -95,6 +108,11 @@ export class EventStore {
     if (mission) {
       const { meta, titulo, descripcion } = mission;
       result.mision = { meta, titulo, descripcion, avance:Math.min(me.missionCount, meta) };
+      if (mission.profesiones) {
+        result.mision.profesiones = mission.profesiones;
+        result.mision.profesionCumplida = me.missionProfessionMatched;
+        result.mision.cumplida = me.missionCompleted;
+      }
     }
     const target = codes.get(code);
     if (code) {
@@ -117,7 +135,7 @@ export class EventStore {
     return result;
   }
 
-  async startMission({ meta: goal, titulo, descripcion }) {
+  async startMission({ meta: goal, titulo, descripcion, profesiones }) {
     const { ranking, cursor, mission } = await this.snapshot();
     if (!Number.isSafeInteger(goal) || goal < 1) throw new Invalid("Escribe una meta de al menos una conexión.");
     if (titulo != null && (typeof titulo !== "string" || titulo.length > 65)) {
@@ -126,16 +144,20 @@ export class EventStore {
     if (descripcion != null && (typeof descripcion !== "string" || descripcion.length > 160)) {
       throw new Invalid("La descripción admite hasta 160 caracteres.");
     }
+    if (profesiones != null && (typeof profesiones !== "string" || profesiones.length > 160)) {
+      throw new Invalid("La lista de profesiones admite hasta 160 caracteres.");
+    }
+    const allowed = (profesiones ?? "").split(",").map(value => value.trim()).filter(Boolean);
     if (mission) throw new Invalid("Termina la misión activa antes de empezar otra.");
     if (ranking.length <= goal) throw new Invalid("Necesitas al menos " + (goal + 1) + " asistentes para esta misión.");
     await this.query(`UPDATE event_version SET mission_goal=$1, mission_start=$2,
-      mission_title=$3, mission_description=$4 WHERE id=1`,
-      goal, cursor, titulo?.trim() || null, descripcion?.trim() || null);
+      mission_title=$3, mission_description=$4, mission_professions=$5 WHERE id=1`,
+      goal, cursor, titulo?.trim() || null, descripcion?.trim() || null, allowed.join(", ") || null);
   }
 
   async endMission() {
     await this.query(`UPDATE event_version SET mission_goal=NULL, mission_start=NULL,
-      mission_title=NULL, mission_description=NULL WHERE id=1`);
+      mission_title=NULL, mission_description=NULL, mission_professions=NULL WHERE id=1`);
   }
 
   async reset() {
@@ -181,7 +203,8 @@ export class EventStore {
     if (action === "aceptar") {
       const [event] = await this.query("INSERT INTO activity(primero,segundo) VALUES($1,$2) RETURNING id",
         people.get(link.sender).name, me.name);
-      await this.query("UPDATE links SET confirmed=$1 WHERE id=$2", event.id, link.id);
+      await this.query(`UPDATE links SET confirmed=$1, sender_profession=$2, recipient_profession=$3
+        WHERE id=$4`, event.id, people.get(link.sender).profesion, people.get(link.recipient).profesion, link.id);
     } else {
       await this.query("DELETE FROM links WHERE id=$1", link.id);
     }

@@ -157,11 +157,19 @@ function renderMission(mission) {
   const description = byId("current-mission-description");
   description.textContent = mission.descripcion || "";
   description.hidden = !mission.descripcion;
-  const completed = mission.avance >= mission.meta;
+  const completed = mission.cumplida ?? mission.avance >= mission.meta;
+  const professionStatus = byId("mission-profession-status");
+  professionStatus.hidden = !mission.profesiones;
+  if (mission.profesiones) {
+    const professions = new Intl.ListFormat("es", { type:"disjunction" }).format(mission.profesiones);
+    professionStatus.textContent = mission.profesionCumplida
+      ? "Profesión requerida · cumplida"
+      : "Falta una conexión con alguien de profesión " + professions + ".";
+  }
   card.dataset.completed = String(completed);
   byId("mission-progress").textContent = completed
     ? "¡Misión completada! · " + mission.avance + " de " + mission.meta
-    : mission.avance + " de " + mission.meta + " conexiones nuevas";
+    : "Conexiones nuevas · " + mission.avance + " de " + mission.meta;
   byId("mission-meter").max = mission.meta;
   byId("mission-meter").value = mission.avance;
 }
@@ -171,6 +179,12 @@ function renderMissionControls() {
   const status = byId("mission-status");
   const online = byId("reset").dataset.online === "true";
   const mission = controlState?.mision;
+  const rule = byId("mission-rule");
+  rule.hidden = !mission?.profesiones;
+  if (mission?.profesiones) {
+    const professions = new Intl.ListFormat("es", { type:"disjunction" }).format(mission.profesiones);
+    rule.textContent = "Al menos una conexión nueva debe ser con alguien de profesión " + professions + ".";
+  }
   const goal = Number(byId("mission-goal").value);
   const validGoal = Number.isSafeInteger(goal) && goal >= 1;
   const ready = validGoal && (controlState?.ranking.length ?? 0) > goal;
@@ -179,7 +193,11 @@ function renderMissionControls() {
   byId("mission-end").hidden = !mission;
   byId("mission-end").disabled = !online;
   if (!online) status.textContent = "Esperando conexión con el evento.";
-  else if (mission) status.textContent = (mission.titulo || "Misión del evento") + " · " + mission.meta + (mission.meta === 1 ? " conexión por persona · " : " conexiones por persona · ") + mission.completaron + " completaron";
+  else if (mission) {
+    const goalLabel = mission.meta === 1 ? " conexión por persona" : " conexiones por persona";
+    const completed = mission.completaron === 1 ? "1 persona completó" : mission.completaron + " personas completaron";
+    status.textContent = (mission.titulo || "Misión del evento") + " · " + mission.meta + goalLabel + " · " + completed;
+  }
   else if (!validGoal) status.textContent = "Escribe una meta de al menos una conexión.";
   else if (!ready) status.textContent = "Necesitas al menos " + (goal + 1) + " asistentes para esta misión.";
   else status.textContent = "El progreso empieza a contar al activar la misión.";
@@ -372,6 +390,7 @@ if (control) {
       accion: "activar-mision",
       titulo: byId("mission-title").value,
       descripcion: byId("mission-description").value,
+      profesiones: byId("mission-professions").value,
       meta: Number(byId("mission-goal").value)
     });
   };

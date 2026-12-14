@@ -28,11 +28,11 @@ async function setup(t) {
     }
     return route(new Request(origin+path,{headers,body,method:body?"POST":"GET"}),env);
   }
-  async function join(nombre,whatsapp="") {
+  async function join(nombre,whatsapp="",profesion="Diseño") {
     const response = await send("/participar.html");
     const cookie = response.headers.get("Set-Cookie").split(";")[0];
     assert.equal((await send("/api/participar",cookie,{accion:"registro",nombre,
-      profesion:"Diseño",interes:"Viajes",whatsapp})).status,200);
+      profesion,interes:"Viajes",whatsapp})).status,200);
     return cookie;
   }
   return { send,join, restart:()=>{ env.event = createEvent(transaction); } };
@@ -144,4 +144,37 @@ test("missions count only new confirmations and stay under operator control", as
   assert.deepEqual((await profile(a)).mision, { ...details, meta:1, avance:0 });
   await operate({ accion:"reiniciar" });
   assert.equal((await profile(a)).mision, undefined);
+});
+
+test("profession missions require a matching confirmed contact at the time of connection", async t => {
+  const { send, join } = await setup(t);
+  const ana = await join("Ana");
+  const bea = await join("Bea", "", "Asistente de abogado");
+  const carla = await join("Carla", "", "ABÓGADA");
+  const profile = async who => (await send("/api/perfil", who)).json();
+  const post = (who, accion, details) => send("/api/participar", who, { accion, ...details });
+  const activate = await send("/api/control", "", {
+    accion:"activar-mision", meta:1, profesiones:"Abogado, Abogada"
+  }, true);
+  assert.equal(activate.status, 200);
+
+  const connect = async who => {
+    const { codigo } = await profile(ana);
+    assert.equal((await post(who, "solicitar", { codigo })).status, 200);
+    const [{id}] = (await profile(ana)).recibidas;
+    assert.equal((await post(ana, "aceptar", { id })).status, 200);
+  };
+  await connect(bea);
+  let mission = (await profile(ana)).mision;
+  assert.equal(mission.avance, 1);
+  assert.equal(mission.profesionCumplida, false);
+  assert.equal(mission.cumplida, false);
+  assert.equal((await post(bea, "gafete", { profesion:"Abogada", interes:"Viajes" })).status, 200);
+  assert.equal((await profile(ana)).mision.cumplida, false);
+  await connect(carla);
+  assert.equal((await profile(ana)).mision.cumplida, true);
+  assert.equal((await profile(carla)).mision.cumplida, false);
+  assert.equal((await post(carla, "gafete", { profesion:"Ingeniería", interes:"Viajes" })).status, 200);
+  const state = await (await send("/api/estado", "", undefined, true)).json();
+  assert.equal(state.mision.completaron, 1);
 });

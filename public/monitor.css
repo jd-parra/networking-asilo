@@ -484,3 +484,5 @@
 .request-group ul { padding:0; list-style:none; }
 #directory .request-empty { color:var(--muted); margin-top:6px; font-size:13px; }
 .request-group li:last-child { margin-bottom:0; }
+#mission-form .mission-professions { grid-column:1/-1; }
+#profile #mission-profession-status { margin-top:6px; font-size:13px; }

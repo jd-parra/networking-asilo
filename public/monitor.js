@@ -101,13 +101,29 @@ function renderProfile(state) {
 
 function renderControl(state) {
   byId("total").textContent = state.conexiones;
-  byId("people").textContent = "Participantes registrados · " + state.ranking.length;
+  byId("people").textContent = state.ranking.length;
+  byId("reset").disabled = !state.ranking.length;
   document.querySelector("[data-join]").href = state.participar;
+  byId("waiting").hidden = Boolean(state.ranking.length);
+  byId("waiting").textContent = "Cuando alguien cree su gafete, verás aquí su nombre y sus puntos.";
   byId("all").replaceChildren(...state.ranking.map(person => {
     const li = document.createElement("li");
-    li.textContent = (person.count ? person.puesto : "–") + "  ·  " + person.name + "  ·  " + person.count;
+    const position = document.createElement("span");
+    position.textContent = person.count ? person.puesto + "º" : "–";
+    const name = document.createElement("strong");
+    name.textContent = person.name;
+    const score = document.createElement("span");
+    score.textContent = person.count + (person.count === 1 ? " punto" : " puntos");
+    li.append(position, name, score);
     return li;
   }));
+}
+
+function setConnection(connected) {
+  const label = document.querySelector("[data-connection]");
+  label.textContent = connected ? "En línea" : "Sin conexión";
+  label.classList.toggle("connected", connected);
+  byId("reset").disabled = !connected || !Number(byId("people").textContent);
 }
 
 async function refresh() {
@@ -117,7 +133,7 @@ async function refresh() {
     if (!response.ok) throw new Error();
     const state = await response.json();
     if (current !== revision) return;
-    if (control) document.querySelector("[data-connection]").textContent = "Marcador conectado";
+    if (control) setConnection(true);
     if (feedback.textContent === "Reconectando…" || feedback.textContent === "Conectando…") feedback.textContent = "";
     const snapshot = JSON.stringify(state);
     if (snapshot === last) return;
@@ -126,7 +142,7 @@ async function refresh() {
     last = snapshot;
   } catch {
     if (current !== revision) return;
-    if (control) document.querySelector("[data-connection]").textContent = "Sin conexión";
+    if (control) setConnection(false);
     feedback.textContent = "Reconectando…";
   }
 }
@@ -155,6 +171,19 @@ async function submit(body) {
 }
 
 if (control) {
+  let copyTimer;
+  byId("copy-link").onclick = async () => {
+    const link = document.querySelector("[data-join]").href;
+    const message = byId("copy-result");
+    clearTimeout(copyTimer);
+    try {
+      await navigator.clipboard.writeText(link);
+      message.textContent = "Enlace de registro copiado.";
+      copyTimer = setTimeout(() => { message.textContent = ""; }, 3000);
+    } catch {
+      message.textContent = "Copia este enlace de registro: " + link;
+    }
+  };
   byId("reset").onclick = () => {
     if (confirm("¿Borrar las conexiones y solicitudes? Se conservarán los perfiles.")) submit({accion:"reiniciar"});
   };

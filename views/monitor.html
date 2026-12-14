@@ -60,7 +60,14 @@
         </div>
         <p id="feedback" role="status">Conectando…</p>
         <p id="waiting" hidden></p>
-        <ol id="all" aria-label="Clasificación por puntos"></ol>
+        <div id="attendee-tools" hidden>
+          <div class="attendee-views" role="group" aria-label="Orden de los asistentes">
+            <button type="button" id="recent" aria-pressed="true">Últimos registros</button>
+            <button type="button" id="scores" aria-pressed="false">Ranking</button>
+          </div>
+          <input id="attendee-search" type="search" placeholder="Buscar por nombre, profesión o interés" aria-label="Buscar por nombre, profesión o interés">
+        </div>
+        <ol id="all" aria-label="Asistentes por orden de registro"></ol>
         <details class="rules">
           <summary>¿Cómo se ganan puntos?</summary>
           <p>Al guardar un contacto, cada persona suma un punto. Cada pareja cuenta una sola vez. A igual puntaje lidera quien lo alcanzó antes. Si fue con la misma conexión, lidera quien se registró primero.</p>

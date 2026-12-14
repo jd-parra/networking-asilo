@@ -98,7 +98,7 @@ export class EventStore {
   }
 
   async state(url) {
-    const { ranking, conexiones, cursor, mission } = await this.snapshot();
+    const { ranking, conexiones, cursor, mission, people } = await this.snapshot();
     const state = { ranking, conexiones, participar:url.origin + "/registro", mision:mission };
     if (url.searchParams.has("tv")) {
       state.ranking = ranking.slice(0,4).filter(p => p.count);
@@ -110,6 +110,11 @@ export class EventStore {
       state.eventos = since && /^\d{1,15}$/.test(since) && Number(since) < cursor
         ? [...await this.query("SELECT * FROM activity WHERE id > $1 ORDER BY id LIMIT 50", Number(since))] : [];
       state.cursor = state.eventos.at(-1)?.id ?? cursor;
+    } else if (url.searchParams.has("registros")) {
+      state.ranking = ranking.map(person => {
+        const { profesion, interes } = people.get(person.id);
+        return { ...person, profesion, interes };
+      });
     }
     return state;
   }

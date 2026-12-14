@@ -243,9 +243,26 @@ function renderControl(state) {
   byId("people").textContent = state.ranking.length;
   byId("reset").disabled = !state.ranking.length;
   document.querySelector("[data-join]").href = state.participar;
-  byId("waiting").hidden = Boolean(state.ranking.length);
+  renderAttendees();
+}
+
+function renderAttendees() {
+  if (!controlState) return;
+  const list = byId("all");
+  const ranking = byId("scores")?.getAttribute("aria-pressed") !== "false";
+  const search = byId("attendee-search");
+  const normalize = value => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const term = normalize(search?.value || "");
+  const attendees = controlState.ranking.filter(person =>
+    !term || normalize([person.name, person.profesion, person.interes].join(" ")).includes(term));
+  if (!ranking) attendees.sort((a,b) => b.id - a.id);
+  if (search) byId("attendee-tools").hidden = !controlState.ranking.length;
+  list.setAttribute("aria-label", ranking ? "Clasificación por puntos" : "Asistentes por orden de registro");
+  list.classList.toggle("recent", !ranking);
+  byId("waiting").hidden = Boolean(attendees.length);
   byId("waiting").textContent = "Cuando alguien cree su gafete, verás aquí su nombre y sus puntos.";
-  byId("all").replaceChildren(...state.ranking.map(person => {
+  if (term) byId("waiting").textContent = "No hay gafetes que coincidan con tu búsqueda.";
+  list.replaceChildren(...attendees.map(person => {
     const li = document.createElement("li");
     const position = document.createElement("span");
     position.textContent = person.count ? person.puesto + "º" : "–";
@@ -253,7 +270,12 @@ function renderControl(state) {
     name.textContent = person.name;
     const score = document.createElement("span");
     score.textContent = person.count + (person.count === 1 ? " punto" : " puntos");
-    li.append(position, name, score);
+    if (ranking) li.append(position, name, score);
+    else {
+      const detail = document.createElement("span");
+      detail.textContent = [person.profesion, person.interes].filter(Boolean).join(" · ");
+      li.append(name, score, detail);
+    }
     return li;
   }));
 }
@@ -272,7 +294,7 @@ function setConnection(connected) {
 async function refresh() {
   const current = ++revision;
   try {
-    const response = await fetch(control ? "api/estado" : "api/perfil?c=" + encodeURIComponent(code));
+    const response = await fetch(control ? "api/estado?registros=1" : "api/perfil?c=" + encodeURIComponent(code));
     if (!response.ok) throw new Error();
     const state = await response.json();
     if (current !== revision) return;
@@ -415,6 +437,20 @@ async function copyLink(link, message, confirmation) {
 }
 
 if (control) {
+  if (byId("attendee-search")) {
+    const updateList = () => {
+      renderAttendees();
+      byId("all").scrollTop = 0;
+    };
+    byId("attendee-search").oninput = updateList;
+    for (const id of ["recent","scores"]) {
+      byId(id).onclick = () => {
+        byId("recent").setAttribute("aria-pressed", String(id === "recent"));
+        byId("scores").setAttribute("aria-pressed", String(id === "scores"));
+        updateList();
+      };
+    }
+  }
   byId("copy-link").onclick = () => copyLink(
     document.querySelector("[data-join]").href, byId("copy-result"), "Enlace de registro copiado."
   );

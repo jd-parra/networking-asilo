@@ -217,3 +217,19 @@ test("only the operator can approve eligible participants in a manual mission", 
   assert.equal((await board()).mision.completaron, 0);
   assert.deepEqual((await board()).mision.pendientes, []);
 });
+
+test("organizer sees new badge details before the first connection, including edits",async t=>{
+  const {send,join}=await setup(t);
+  const badges=async()=> (await send("/api/estado?registros=1","",undefined,true)).json();
+  assert.equal((await send("/api/estado?registros=1")).status,401);
+  assert.deepEqual((await badges()).ranking,[]);
+  const cookie=await join("Ana","584121234567","Ingeniera");
+  const [person]=(await badges()).ranking;
+  assert.deepEqual(person,{id:1,name:"Ana",puesto:1,count:0,profesion:"Ingeniera",interes:"Viajes"});
+  const change={accion:"gafete",profesion:"Diseñadora",interes:"Fotografía"};
+  assert.equal((await send("/api/participar",cookie,change)).status,200);
+  assert.equal((await badges()).ranking[0].profesion,change.profesion);
+  for (const route of ["/api/estado","/api/estado?tv=1&registros=1"]) {
+    assert.doesNotMatch(await (await send(route,"",undefined,true)).text(),/profesion|interes|whatsapp|session|codigo/);
+  }
+});

@@ -498,3 +498,16 @@
 #mission-pending li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #dce5f2; }
 #mission-pending li div { min-width:0; overflow-wrap:anywhere; }
 #mission-pending button { flex:none; }
+
+#attendee-tools:not([hidden]) { display:grid; gap:10px; }
+.attendee-views { display:grid; grid-template-columns:1.4fr 1fr; gap:4px; padding:4px; background:#edf3fd; border-radius:10px; }
+.attendee-views button { border:0; background:transparent; font-size:14px; font-weight:700; border-radius:8px; color:#41577a; }
+.attendee-views [aria-pressed="true"] { color:white; background:#074ed1; }
+#attendee-search { width:100%; min-width:0; padding:10px; min-height:44px; font-size:15px; color:var(--ink); background:white; border:1px solid #adc1df; border-radius:8px; }
+.monitor #all.recent li { grid-template-columns:minmax(0,1fr) auto; row-gap:4px; padding:10px 0; }
+.monitor #all.recent li span:last-child { grid-column:1/-1; font-size:14px; line-height:1.4; }
+.monitor #all li { overflow-wrap:anywhere; }
+@media (max-width:480px) {
+  #attendee-search { font-size:16px; }
+  #attendee-search::placeholder { font-size:13px; }
+}

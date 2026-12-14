@@ -153,6 +153,10 @@ function renderMission(mission) {
   const card = byId("current-mission");
   card.hidden = !mission;
   if (!mission) return;
+  byId("current-mission-title").textContent = mission.titulo || "Misión del evento";
+  const description = byId("current-mission-description");
+  description.textContent = mission.descripcion || "";
+  description.hidden = !mission.descripcion;
   const completed = mission.avance >= mission.meta;
   card.dataset.completed = String(completed);
   byId("mission-progress").textContent = completed
@@ -168,13 +172,15 @@ function renderMissionControls() {
   const online = byId("reset").dataset.online === "true";
   const mission = controlState?.mision;
   const goal = Number(byId("mission-goal").value);
-  const ready = (controlState?.ranking.length ?? 0) > goal;
+  const validGoal = Number.isSafeInteger(goal) && goal >= 1;
+  const ready = validGoal && (controlState?.ranking.length ?? 0) > goal;
   byId("mission-form").hidden = Boolean(mission);
   byId("mission-start").disabled = !online || !ready;
   byId("mission-end").hidden = !mission;
   byId("mission-end").disabled = !online;
   if (!online) status.textContent = "Esperando conexión con el evento.";
-  else if (mission) status.textContent = "Activa · " + mission.meta + (mission.meta === 1 ? " conexión por persona · " : " conexiones por persona · ") + mission.completaron + " completaron";
+  else if (mission) status.textContent = (mission.titulo || "Misión del evento") + " · " + mission.meta + (mission.meta === 1 ? " conexión por persona · " : " conexiones por persona · ") + mission.completaron + " completaron";
+  else if (!validGoal) status.textContent = "Escribe una meta de al menos una conexión.";
   else if (!ready) status.textContent = "Necesitas al menos " + (goal + 1) + " asistentes para esta misión.";
   else status.textContent = "El progreso empieza a contar al activar la misión.";
 }
@@ -359,10 +365,15 @@ if (control) {
   byId("copy-link").onclick = () => copyLink(
     document.querySelector("[data-join]").href, byId("copy-result"), "Enlace de registro copiado."
   );
-  byId("mission-goal").onchange = renderMissionControls;
+  byId("mission-goal").oninput = renderMissionControls;
   byId("mission-form").onsubmit = event => {
     event.preventDefault();
-    submit({accion:"activar-mision", meta:Number(byId("mission-goal").value)});
+    submit({
+      accion: "activar-mision",
+      titulo: byId("mission-title").value,
+      descripcion: byId("mission-description").value,
+      meta: Number(byId("mission-goal").value)
+    });
   };
   byId("mission-end").onclick = () => {
     if (confirm("¿Terminar la misión activa? Los puntos y las conexiones se conservan.")) submit({accion:"terminar-mision"});

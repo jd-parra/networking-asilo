@@ -104,7 +104,8 @@ test("every configured rewrite maps to its original URL", async()=>{
 
 test("missions count only new confirmations and stay under operator control", async t => {
   const { send, join, restart } = await setup(t);
-  const activate = { accion:"activar-mision", meta:1 };
+  const details = { titulo:"Rompe el hielo", descripcion:"Conoce a alguien nuevo." };
+  const activate = { accion:"activar-mision", meta:1, ...details };
   assert.equal((await send("/api/control", "", activate)).status, 401);
   const operate = action => send("/api/control", "", action, true);
   const profile = async cookie => (await send("/api/perfil", cookie)).json();
@@ -122,21 +123,25 @@ test("missions count only new confirmations and stay under operator control", as
     assert.equal((await send("/api/participar", to, confirm)).status, 409);
   };
   await connect(a, b);
+  assert.equal((await operate({ ...activate, meta:0 })).status, 409);
+  assert.equal((await operate({ ...activate, meta:2 })).status, 200);
+  assert.deepEqual((await profile(a)).mision, { ...details, meta:2, avance:0 });
+  await operate({ accion:"terminar-mision" });
   assert.equal((await operate(activate)).status, 200);
   assert.equal((await operate(activate)).status, 409);
-  assert.deepEqual((await profile(a)).mision, { meta:1, avance:0 });
+  assert.deepEqual((await profile(a)).mision, { ...details, meta:1, avance:0 });
   restart();
   await connect(a, c);
-  assert.deepEqual((await profile(a)).mision, { meta:1, avance:1 });
-  assert.deepEqual((await profile(c)).mision, { meta:1, avance:1 });
-  assert.deepEqual((await profile(b)).mision, { meta:1, avance:0 });
+  assert.deepEqual((await profile(a)).mision, { ...details, meta:1, avance:1 });
+  assert.deepEqual((await profile(c)).mision, { ...details, meta:1, avance:1 });
+  assert.deepEqual((await profile(b)).mision, { ...details, meta:1, avance:0 });
   const state = await (await send("/api/estado", "", undefined, true)).json();
-  assert.deepEqual(state.mision, { meta:1, completaron:2 });
+  assert.deepEqual(state.mision, { ...details, meta:1, completaron:2 });
   await operate({ accion:"terminar-mision" });
   assert.equal((await profile(a)).mision, undefined);
   assert.equal((await profile(a)).count, 2);
   await operate(activate);
-  assert.deepEqual((await profile(a)).mision, { meta:1, avance:0 });
+  assert.deepEqual((await profile(a)).mision, { ...details, meta:1, avance:0 });
   await operate({ accion:"reiniciar" });
   assert.equal((await profile(a)).mision, undefined);
 });

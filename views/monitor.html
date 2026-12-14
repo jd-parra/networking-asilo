@@ -72,12 +72,18 @@
       <h2 id="missions-heading">Misiones del evento</h2>
       <p id="mission-status" role="status">Esperando datos del evento…</p>
       <form id="mission-form">
-        <label for="mission-goal">Meta por persona</label>
-        <select id="mission-goal">
-          <option value="1">Rompe el hielo · 1 conexión</option>
-          <option value="3">Amplía tu red · 3 conexiones</option>
-          <option value="5">Conecta con cinco · 5 conexiones</option>
-        </select>
+        <div>
+          <label for="mission-title">Nombre de la misión</label>
+          <input id="mission-title" maxlength="65" placeholder="Rompe el hielo">
+        </div>
+        <div>
+          <label for="mission-description">Descripción (opcional)</label>
+          <textarea id="mission-description" maxlength="160" rows="2" placeholder="Presenta a una persona con quien quieras volver a hablar."></textarea>
+        </div>
+        <div>
+          <label for="mission-goal">Conexiones nuevas por persona</label>
+          <input id="mission-goal" type="number" required min="1" step="1" value="1">
+        </div>
         <button id="mission-start" class="monitor-primary" type="submit" disabled>Activar misión</button>
       </form>
       <p id="mission-error" role="alert"></p>

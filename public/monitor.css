@@ -125,7 +125,7 @@
 }
 .partners img { max-width: 100%; object-fit: contain; }
 .partners nav a:hover { opacity:.8; }
-.partners nav .radio-partner { background:#0c2863; border-radius:7px; padding:8px; }
+.partners nav .radio-partner { padding:8px; }
 /* Shared sponsor lockup, scaled with the TV canvas. */
 .event-sponsors {
   display:flex; color:white; align-items:center; justify-content:center; gap:1em;
@@ -143,7 +143,7 @@
 .event-sponsors .radio-partner img { object-fit:contain; }
 .broadcast-panel .event-sponsors { flex-direction:column; gap:1.6em; border-left:1px solid #ffffff55; font-size:17px; }
 .broadcast-panel .radio-partner { border:0; padding:0; }
-.partners .event-sponsors { font-size:clamp(12px,3.6vw,15px); padding:1.4em 1em; background:#0c2863; border-radius:10px; margin-bottom:16px; }
+.partners .event-sponsors { font-size:clamp(12px,3.6vw,15px); padding:.5em 1em; margin-bottom:12px; }
 .tv-entry { display:grid; gap:1.35em; justify-items:center; }
 .tv-entry .rotation {
   font-size:1.22em; height:5.2em; width:23em; position:relative; z-index:51;
@@ -152,7 +152,12 @@
 .rotation .radio-partner { width:16em; border:0; padding:0; }
 .rotation .partner-logo { border-radius:.6em; background:white; padding:.55em 1.1em; }
 .rotation .partner-logo img { width:12em; height:3.2em; object-fit:contain; }
-.qr-poster .event-sponsors { background:#0c2863; padding:1em; border-radius:.6em; font-size:.57em; }
+.qr-poster .event-sponsors { padding:1em; font-size:.57em; }
+:is(.partners, .qr-poster) .event-sponsors { color:var(--ink); }
+:is(.partners, .qr-poster) .star-sponsor img { filter:brightness(.15); }
+:is(.partners, .qr-poster) .star-sponsor svg { color:#e8a200; }
+:is(.partners, .qr-poster) .event-sponsors a:focus-visible { outline-color:var(--blue); }
+.qr-poster .radio-partner { border-color:#ccdaee; }
 @media(max-width:800px) {
   .monitor-columns { grid-template-columns:1fr; gap:14px; margin:14px 0; }
   .broadcast-panel { padding:24px; }

@@ -91,7 +91,6 @@ function renderProfile(state) {
   byId("topic").textContent = state.interes ? "Hablemos de " + state.interes : "";
   byId("stats").textContent = state.count + (state.count === 1 ? " conexión" : " conexiones") +
     (state.count ? " · Puesto " + state.puesto : "");
-  byId("share").href = location.origin + "/registro#" + state.codigo;
   if (!byId("personal").src) byId("personal").src = "personal.png";
 
   const invite = byId("invite");
@@ -212,20 +211,22 @@ async function submit(body) {
   }
 }
 
+let copyTimer;
+async function copyLink(link, message, confirmation) {
+  clearTimeout(copyTimer);
+  try {
+    await navigator.clipboard.writeText(link);
+    message.textContent = confirmation;
+    copyTimer = setTimeout(() => { message.textContent = ""; }, 3000);
+  } catch {
+    message.textContent = "Copia este enlace: " + link;
+  }
+}
+
 if (control) {
-  let copyTimer;
-  byId("copy-link").onclick = async () => {
-    const link = document.querySelector("[data-join]").href;
-    const message = byId("copy-result");
-    clearTimeout(copyTimer);
-    try {
-      await navigator.clipboard.writeText(link);
-      message.textContent = "Enlace de registro copiado.";
-      copyTimer = setTimeout(() => { message.textContent = ""; }, 3000);
-    } catch {
-      message.textContent = "Copia este enlace de registro: " + link;
-    }
-  };
+  byId("copy-link").onclick = () => copyLink(
+    document.querySelector("[data-join]").href, byId("copy-result"), "Enlace de registro copiado."
+  );
   byId("reset").onclick = () => {
     if (confirm("¿Borrar las conexiones y solicitudes? Se conservarán los perfiles.")) submit({accion:"reiniciar"});
   };
@@ -256,6 +257,20 @@ if (control) {
       interes: byId("interest").value,
       whatsapp: byId("whatsapp").value
     });
+  };
+  byId("share").onclick = async () => {
+    const url = location.origin + "/registro#" + currentProfile.codigo;
+    const message = byId("share-result");
+    message.textContent = "";
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Mi gafete de Asilo Digital", url });
+        return;
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+    }
+    await copyLink(url, message, "Enlace de tu gafete copiado.");
   };
   byId("scan").onclick = async () => {
     try {

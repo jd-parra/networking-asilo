@@ -50,7 +50,6 @@
 .monitor-card { display: grid; align-content: start; gap: 13px; min-width: 0; padding: 17px; }
 .monitor-card h2 { font-size: 20px; letter-spacing: -.04em; }
 .qr-image { display: block; width: 180px; max-width: 100%; height: auto; background: white; border-radius: 7px; }
-.entry-link { justify-self: start; color: var(--link); font-weight: 750; }
 .monitor-card form { display: grid; gap: 8px; }
 .monitor-card label { display: block; color: var(--muted); font-size: 13px; }
 .monitor-card select, .monitor-primary, .monitor-secondary { min-height: 40px; border: 1px solid #adc1df; border-radius: 7px; padding: 6px 10px; background: #f1f6ff; color: var(--ink); }
@@ -198,7 +197,9 @@
 #profile[hidden], #directory[hidden] { display:none; }
 #directory { display:grid; gap:12px; overflow-wrap:anywhere; }
 #connection-help, #contacts:empty { color:var(--muted); }
-#share { justify-self:center; font-size:14px; padding:6px; }
+#share { display:flex; align-items:center; justify-content:center; gap:9px; color:var(--link); font-weight:700; }
+#share-result { text-align:center; color:var(--muted); user-select:all; }
+#share-result:empty { display:none; }
 #directory h2 { font-size:20px; }
 #contacts li:first-child { padding-top:0; }
 #contacts li > p { margin-top:3px; }

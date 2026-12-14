@@ -38,10 +38,21 @@
         <img id="personal" alt="Mi código QR personal">
         <strong>Escanea para conectar conmigo</strong>
       </section>
+      <button id="scan" class="monitor-primary" type="button" aria-haspopup="dialog">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6M2 12h20"/></svg>
+        Escanear QR
+      </button>
+      <dialog id="scanner" aria-labelledby="scan-title">
+        <h2 id="scan-title">Escanea otro gafete</h2>
+        <div class="viewfinder"><video id="camera" muted playsinline></video></div>
+        <p id="scan-hint" role="status">Centra el QR de la otra persona en el recuadro.</p>
+        <input type="file" id="qr-file" accept="image/*" hidden>
+        <button type="button" class="monitor-primary" id="choose-qr">Leer QR de una foto</button>
+        <button type="button" class="monitor-secondary" id="close-scan">Cerrar</button>
+      </dialog>
       <p id="stats"></p>
       <button id="edit" class="monitor-secondary" type="button">Editar gafete</button>
       <p>Si recibes una solicitud, pulsa «Guardar contacto». Ambos suman un punto.</p>
-      <p>¿Te muestran su QR? Escanéalo con la cámara y pulsa «Enviar solicitud».</p>
       <a id="share" class="entry-link">Mi enlace personal</a>
       <h2>Mis contactos</h2>
       <ul id="contacts"></ul>

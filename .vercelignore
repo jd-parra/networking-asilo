@@ -1,0 +1,5 @@
+.env*
+.dev.vars*
+test/
+publicar.sh
+README.md

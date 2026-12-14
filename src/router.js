@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode/lib/core/qrcode.js";
 import { Invalid } from "./event.js";
 
@@ -23,7 +24,7 @@ function session(request) {
 }
 
 const admin = new Set(["/monitor.html","/pantalla.html","/en-vivo.html","/api/control","/api/estado"]);
-const api = new Set(["/api/estado","/api/perfil","/api/participar","/api/control","/api/live","/personal.png"]);
+const api = new Set(["/api/estado","/api/perfil","/api/participar","/api/control","/personal.png"]);
 
 export async function route(request, env) {
   const url = new URL(request.url);
@@ -35,7 +36,7 @@ export async function route(request, env) {
     const actual = request.headers.get("Authorization") ?? "";
     const bytes = new TextEncoder();
     if (!/^[ -~]+$/.test(actual) || actual.length !== expected.length ||
-        !crypto.subtle.timingSafeEqual(bytes.encode(expected), bytes.encode(actual))) {
+        !timingSafeEqual(bytes.encode(expected), bytes.encode(actual))) {
       return new Response("Acceso del organizador", {status:401, headers:{
         ...headers, "WWW-Authenticate":'Basic realm="Asilo Digital", charset="UTF-8"'
       }});
@@ -43,7 +44,7 @@ export async function route(request, env) {
   }
   const post = path === "/api/control" || path === "/api/participar";
   if (request.method !== (post ? "POST" : "GET")) return fail(405,"Método no permitido.");
-  if ((post || path === "/api/live") && request.headers.get("Origin") !== url.origin) {
+  if (post && request.headers.get("Origin") !== url.origin) {
     return fail(403,"Origen inválido.");
   }
   if (post && (!request.headers.get("Content-Type")?.startsWith("application/json") ||
@@ -52,10 +53,15 @@ export async function route(request, env) {
   if (path === "/qr.png") return qr(url.origin + "/participar.html");
   if (api.has(path)) {
     if (!admin.has(path) && !session(request)) return fail(403,"Recarga el gafete.");
-    return env.EVENT.getByName("asilo").fetch(request);
+    try {
+      return await env.event(request);
+    } catch (error) {
+      if (error instanceof Invalid) return fail(409,error.message);
+      throw error;
+    }
   }
   if (!admin.has(path) && path !== "/participar.html") return fail(404,"Página no encontrada.");
-  const page = await env.ASSETS.fetch(request);
+  const page = await env.page(path);
   const response = new Response(page.body, page);
   for (const [name,value] of Object.entries(headers)) response.headers.set(name,value);
   if (path === "/participar.html" && !session(request)) {
@@ -65,46 +71,26 @@ export async function route(request, env) {
   return response;
 }
 
-export async function handleEvent(request, store, ctx) {
+export async function handleEvent(request, store) {
   const url = new URL(request.url);
   const id = session(request);
   const code = url.searchParams.get("c");
   switch (url.pathname) {
-    case "/api/estado": return json(store.state(url));
-    case "/api/perfil": return json(store.profile(id, code));
+    case "/api/estado": return json(await store.state(url));
+    case "/api/perfil": return json(await store.profile(id, code));
     case "/personal.png": {
-      const person = store.snapshot().sessions.get(id);
+      const person = (await store.snapshot()).sessions.get(id);
       return person ? qr(url.origin + "/participar.html#" + person.code) : fail(403,"Crea tu gafete.");
-    }
-    case "/api/live": {
-      const person = store.snapshot().sessions.get(id);
-      if (!person || request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-        return fail(400,"Conexión no disponible.");
-      }
-      const [client,server] = Object.values(new WebSocketPair());
-      ctx.acceptWebSocket(server, [String(person.id)]);
-      return new Response(null, {status:101, webSocket:client});
     }
   }
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== "object") return fail(400,"Solicitud inválida.");
-  try {
-    const recipients = ctx.storage.transactionSync(() => {
-      if (url.pathname === "/api/control" && body.accion === "reiniciar") {
-        store.reset();
-        return null;
-      }
-      if (url.pathname !== "/api/participar") throw new Invalid("Acción inválida.");
-      return store.change(id, body);
-    });
-    const sockets = recipients === null ? ctx.getWebSockets() :
-      recipients.flatMap(person => ctx.getWebSockets(String(person)));
-    for (const socket of sockets) {
-      try { socket.send("refresh"); } catch { /* Closed clients refresh on reconnect. */ }
-    }
-    return json({ok:true});
-  } catch (error) {
-    if (error instanceof Invalid) return fail(409,error.message);
-    throw error;
+  if (url.pathname === "/api/control" && body.accion === "reiniciar") {
+    await store.reset();
+  } else if (url.pathname === "/api/participar") {
+    await store.change(id, body);
+  } else {
+    throw new Invalid("Acción inválida.");
   }
+  return json({ok:true});
 }

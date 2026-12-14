@@ -1,26 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DatabaseSync } from "node:sqlite";
-import { timingSafeEqual } from "node:crypto";
-import { EventStore } from "../src/event.js";
-import { route, handleEvent } from "../src/router.js";
+import { PGlite } from "@electric-sql/pglite";
+import { createEvent, initialize } from "../src/database.js";
+import { route } from "../src/router.js";
+import { originalUrl } from "../api/app.js";
 
-crypto.subtle.timingSafeEqual ??= timingSafeEqual;
 const origin = "https://networking.example.org";
 const password = crypto.randomUUID();
 
-function setup() {
-  const db = new DatabaseSync(":memory:");
-  const sql = { exec: (query,...values) => db.prepare(query).all(...values) };
-  let store = new EventStore(sql);
-  const ctx = { storage:{transactionSync(fn) {
-    db.exec("BEGIN");
-    try { const result = fn(); db.exec("COMMIT"); return result; }
-    catch (error) { db.exec("ROLLBACK"); throw error; }
-  }}, getWebSockets:()=>[] };
+async function setup(t) {
+  const db = new PGlite();
+  t.after(() => db.close());
+  const transaction = (_,run) => db.transaction(tx =>
+    run(async (text,...args) => (await tx.query(text,args)).rows));
+  await transaction(true,initialize);
   const env = {
-    ADMIN_PASSWORD:password, ASSETS:{fetch:() => new Response("ok")},
-    EVENT:{getByName:()=>({fetch:req=>handleEvent(req,store,ctx)})}
+    ADMIN_PASSWORD:password, page:() => new Response("ok"),
+    event:createEvent(transaction)
   };
   function send(path, cookie="", data, admin=false, from=origin) {
     const headers = new Headers({cookie,origin:from});
@@ -39,11 +35,11 @@ function setup() {
       profesion:"Diseño",interes:"Viajes",whatsapp})).status,200);
     return cookie;
   }
-  return { send,join, restart:()=>{ store = new EventStore(sql); } };
+  return { send,join, restart:()=>{ env.event = createEvent(transaction); } };
 }
 
-test("operator routes and cross-origin writes are restricted", async()=>{
-  const {send} = setup();
+test("operator routes and cross-origin writes are restricted", async t=>{
+  const {send} = await setup(t);
   for (const url of ["/api/estado","/monitor.html","/pantalla.html"]) {
     assert.equal((await send(url)).status,401);
     assert.equal((await send(url,"",undefined,true)).status,200);
@@ -55,8 +51,8 @@ test("operator routes and cross-origin writes are restricted", async()=>{
   assert.equal((await send("/qr.png")).headers.get("Content-Type"),"image/svg+xml");
 });
 
-test("two independent profiles, privacy, scoring, recovery and reset",async()=>{
-  const {send,join,restart} = setup();
+test("two independent profiles, privacy, scoring, recovery and reset",async t=>{
+  const {send,join,restart} = await setup(t);
   const ana = await join("Ana","+58 412 1234567"), jose = await join("José");
   const profile = async (user,code="") => (await send("/api/perfil?c="+code,user)).json();
   const board = async () => (await send("/api/estado?tv=1&desde=0","",undefined,true)).json();
@@ -74,6 +70,9 @@ test("two independent profiles, privacy, scoring, recovery and reset",async()=>{
   assert.equal(await post(ana,"aceptar",pending),409);
   restart();
   assert.equal((await profile(jose)).contactos[0].whatsapp,"584121234567");
+  const rescanned = await profile(jose,codigo);
+  assert.equal(rescanned.contacto,pending.id);
+  assert.equal(rescanned.destino,undefined);
   const state = await board();
   assert.equal(state.conexiones,1);
   assert.equal(state.participar,origin+"/participar.html");
@@ -85,4 +84,20 @@ test("two independent profiles, privacy, scoring, recovery and reset",async()=>{
   await send("/api/control","",{accion:"reiniciar"},true);
   assert.equal((await board()).conexiones,0);
   assert.equal((await profile(ana)).codigo,codigo);
+});
+
+test("Vercel routes preserve QR codes and TV parameters",()=>{
+  for (const [input,path] of [["/api/app?page=monitor","/monitor.html"],["/api/app?image=qr","/qr.png"],
+    ["/api/app?action=perfil&c=123","/api/perfil"],["/api/estado?tv=1","/api/estado"]]) {
+    assert.equal(originalUrl(origin+input).pathname,path);
+  }
+  assert.equal(originalUrl(origin+"/api/app?action=perfil&c=123").searchParams.get("c"),"123");
+});
+
+test("every configured rewrite maps to its original URL", async()=>{
+  const { readFile } = await import("node:fs/promises");
+  const config = JSON.parse(await readFile("vercel.json","utf8"));
+  for (const {source,destination} of config.rewrites) {
+    assert.equal(originalUrl(origin+destination).pathname,source);
+  }
 });

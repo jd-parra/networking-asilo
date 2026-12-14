@@ -16,7 +16,7 @@ else
   npm ci --no-audit --no-fund
 fi
 npm test
-npx --no-install wrangler deploy --dry-run
+npm run build
 if ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
   git add -- package-lock.json
   git commit --only -m 'Lock deployment dependencies' -- package-lock.json
@@ -44,13 +44,31 @@ esac
 git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push -u origin main
 
 umask 077
-if [[ ! -s .env.admin ]]; then
-  password="$(openssl rand -hex 16)"
-  printf 'ADMIN_PASSWORD=%s\n' "$password" > .env.admin
+if ! vercel whoami >/dev/null 2>&1; then
+  vercel login
 fi
-if ! npx --no-install wrangler whoami 2>&1 | grep -qi 'logged in to'; then
-  npx --no-install wrangler login
+if [[ ! -f .vercel/project.json ]]; then
+  vercel link --yes --project networking-asilo
 fi
-npx --no-install wrangler deploy --secrets-file .env.admin
-echo 'Abre la URL publicada con /monitor.html al final. El usuario es admin.'
-echo 'Para copiar la clave en macOS ejecuta cut -d= -f2 .env.admin | tr -d "\n" | pbcopy'
+node -e 'const p=require("./.vercel/project.json"); if(p.projectName && p.projectName!=="networking-asilo") throw Error("Proyecto Vercel inesperado")'
+variables="$(vercel env ls production --no-color 2>&1)" || { echo "$variables" >&2; exit 1; }
+if ! grep -qw DATABASE_URL <<< "$variables"; then
+  vercel integration add neon --plan free -m region=us-east-1 --environment production --no-env-pull
+fi
+if ! grep -qw ADMIN_PASSWORD <<< "$variables"; then
+  if [[ ! -s .env.admin ]]; then
+    password="$(openssl rand -hex 16)"
+    printf 'ADMIN_PASSWORD=%s\n' "$password" > .env.admin
+  fi
+  cut -d= -f2 .env.admin | tr -d '\n' | vercel env add ADMIN_PASSWORD production --sensitive --yes
+fi
+variables="$(vercel env ls production --no-color 2>&1)"
+if ! grep -qw DATABASE_URL <<< "$variables" || ! grep -qw ADMIN_PASSWORD <<< "$variables"; then
+  echo 'Comprueba DATABASE_URL y ADMIN_PASSWORD en Vercel antes de publicar.' >&2
+  exit 1
+fi
+vercel deploy --prod --yes
+echo 'Abre el dominio estable de producción con /monitor.html al final. El usuario es admin.'
+if [[ -s .env.admin ]]; then
+  echo 'Para copiar la clave en macOS ejecuta cut -d= -f2 .env.admin | tr -d "\n" | pbcopy'
+fi

@@ -3,7 +3,7 @@
 const byId = id => document.getElementById(id);
 const control = Boolean(byId("reset"));
 const feedback = byId("feedback");
-const code = location.hash.slice(1);
+let code = location.hash.slice(1);
 let last = "";
 let busy = false;
 let revision = 0;
@@ -25,6 +25,19 @@ function showBadgeDetails(container, badge) {
     const detail = document.createElement("p");
     detail.textContent = text;
     container.append(detail);
+  }
+}
+
+function addChat(container, item) {
+  if (item.whatsapp) {
+    const chat = document.createElement("a");
+    chat.className = "whatsapp-link";
+    chat.href = "https://wa.me/" + item.whatsapp;
+    chat.target = "_blank";
+    chat.rel = "noopener noreferrer";
+    chat.textContent = "Escribir por WhatsApp";
+    chat.setAttribute("aria-label", "Escribir por WhatsApp a " + item.nombre);
+    container.append(chat);
   }
 }
 
@@ -52,6 +65,11 @@ function renderProfile(state) {
     showBadgeDetails(invite, state.gafete);
     invite.append(button("Enviar solicitud", "solicitar"));
   }
+  const matched = state.contactos.find(item => item.id === state.contacto);
+  if (matched) {
+    invite.textContent = matched.nombre + " ya está en tus contactos.";
+    addChat(invite, matched);
+  }
   const pending = byId("pending");
   pending.replaceChildren();
   for (const item of state.recibidas) {
@@ -75,16 +93,7 @@ function renderProfile(state) {
     const li = document.createElement("li");
     li.textContent = item.nombre;
     showBadgeDetails(li, item);
-    if (item.whatsapp) {
-      const chat = document.createElement("a");
-      chat.className = "whatsapp-link";
-      chat.href = "https://wa.me/" + item.whatsapp;
-      chat.target = "_blank";
-      chat.rel = "noopener noreferrer";
-      chat.textContent = "Escribir por WhatsApp";
-      chat.setAttribute("aria-label", "Escribir por WhatsApp a " + item.nombre);
-      li.append(chat);
-    }
+    addChat(li, item);
     list.append(li);
   }
   if (!state.count) list.textContent = "Aquí verás los gafetes que guardes durante esta ronda.";
@@ -137,11 +146,11 @@ async function submit(body) {
       last = "";
     }
     await refresh();
+    if (response.ok && body.accion === "aceptar") byId("contacts").scrollIntoView({block:"center"});
   } catch {
     feedback.textContent = "No se pudo verificar la acción. Revisa tu conexión.";
   } finally {
     busy = false;
-    if (!control && currentProfile?.id && !live) poll();
   }
 }
 
@@ -174,25 +183,29 @@ if (control) {
       whatsapp: byId("whatsapp").value
     });
   };
+  byId("scan").onclick = async () => {
+    try {
+      const { openScanner } = await import("./scanner.js");
+      openScanner(async next => {
+        code = next;
+        history.replaceState(null, "", location.pathname + "#" + next);
+        last = "";
+        await refresh();
+        byId("invite").scrollIntoView({block:"center"});
+      });
+    } catch {
+      feedback.textContent = "No se pudo cargar el lector. Usa la cámara del teléfono.";
+    }
+  };
   window.addEventListener("hashchange", () => location.reload());
 }
-let live;
 let timer;
 async function poll() {
   clearTimeout(timer);
   if (document.hidden) return;
-  if (!busy) await refresh();
-  if (!control && currentProfile?.id && (!live || live.readyState === WebSocket.CLOSED)) {
-    live = new WebSocket(new URL("/api/live", location.href.replace(/^http/, "ws")));
-    live.onmessage = () => { if (!busy && !document.hidden) refresh(); };
-    live.onopen = () => { if (!busy) refresh(); };
-    live.onclose = () => {
-      clearTimeout(timer);
-      timer = setTimeout(poll, 8000);
-    };
-  }
+  if (!busy && (control || !currentProfile || currentProfile.id)) await refresh();
   clearTimeout(timer);
-  timer = setTimeout(poll, control ? 5000 : live?.readyState === WebSocket.OPEN ? 60000 : 10000);
+  timer = setTimeout(poll, control ? 5000 : 4000);
 }
 document.addEventListener("visibilitychange", poll);
 poll();

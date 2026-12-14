@@ -17,32 +17,21 @@ function badge(data) {
 }
 
 export class EventStore {
-  constructor(sql) {
-    this.sql = sql;
-    sql.exec(`CREATE TABLE IF NOT EXISTS people (
-      id INTEGER PRIMARY KEY, session TEXT UNIQUE NOT NULL, code TEXT UNIQUE NOT NULL,
-      name TEXT NOT NULL, profesion TEXT NOT NULL, interes TEXT NOT NULL, whatsapp TEXT NOT NULL
-    )`);
-    sql.exec(`CREATE TABLE IF NOT EXISTS links (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, sender INTEGER NOT NULL, recipient INTEGER NOT NULL,
-      confirmed INTEGER, CHECK(sender <> recipient)
-    )`);
-    sql.exec("CREATE UNIQUE INDEX IF NOT EXISTS pair ON links(min(sender,recipient),max(sender,recipient))");
-    sql.exec("CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY AUTOINCREMENT, primero TEXT, segundo TEXT)");
+  constructor(query) {
+    this.query = query;
   }
 
-  // Reuse one read model across requests until a transaction changes the event.
-  snapshot() {
+  async snapshot() {
     if (this.cache) return this.cache;
     const people = new Map(), sessions = new Map(), codes = new Map();
-    for (const person of this.sql.exec("SELECT * FROM people")) {
+    for (const person of await this.query("SELECT * FROM people")) {
       people.set(person.id, person);
       sessions.set(person.session, person);
       codes.set(person.code, person);
       Object.assign(person, { count: 0, turn: 0, links: [] });
     }
     let conexiones = 0;
-    for (const link of this.sql.exec("SELECT * FROM links ORDER BY id DESC")) {
+    for (const link of await this.query("SELECT * FROM links ORDER BY id DESC")) {
       if (link.confirmed) conexiones++;
       for (const id of [link.sender, link.recipient]) {
         const p = people.get(id);
@@ -59,26 +48,26 @@ export class EventStore {
         p.puesto = i + 1;
         return { id:p.id, name:p.name, count:p.count, puesto:p.puesto };
       });
-    const [last] = this.sql.exec("SELECT COALESCE(MAX(id),0) AS cursor FROM activity");
+    const [last] = await this.query("SELECT COALESCE(MAX(id),0) AS cursor FROM activity");
     this.cache = { people, sessions, codes, ranking, conexiones, cursor:last.cursor };
     return this.cache;
   }
 
-  state(url) {
-    const { ranking, conexiones, cursor } = this.snapshot();
+  async state(url) {
+    const { ranking, conexiones, cursor } = await this.snapshot();
     const state = { ranking, conexiones, participar:url.origin + "/participar.html" };
     if (url.searchParams.has("tv")) {
       state.ranking = ranking.slice(0,4).filter(p => p.count);
       const since = url.searchParams.get("desde");
       state.eventos = since && /^\d{1,15}$/.test(since) && Number(since) < cursor
-        ? [...this.sql.exec("SELECT * FROM activity WHERE id > ? ORDER BY id LIMIT 50", Number(since))] : [];
+        ? [...await this.query("SELECT * FROM activity WHERE id > $1 ORDER BY id LIMIT 50", Number(since))] : [];
       state.cursor = state.eventos.at(-1)?.id ?? cursor;
     }
     return state;
   }
 
-  profile(session, code) {
-    const { people, sessions, codes } = this.snapshot();
+  async profile(session, code) {
+    const { people, sessions, codes } = await this.snapshot();
     const me = sessions.get(session);
     if (!me) return {};
     const { id, name, profesion, interes, whatsapp, count, puesto } = me;
@@ -95,6 +84,7 @@ export class EventStore {
       const item = { id:link.id, nombre:other.name, profesion:other.profesion, interes:other.interes };
       if (link.confirmed && other.whatsapp) item.whatsapp = other.whatsapp;
       result[link.confirmed ? "contactos" : sent ? "enviadas" : "recibidas"].push(item);
+      if (target === other && link.confirmed) result.contacto = link.id;
       if (target === other) result.aviso = link.confirmed ? "Ya están conectados." : "Ya hay una solicitud pendiente.";
     }
     if (target && !result.aviso) {
@@ -104,30 +94,30 @@ export class EventStore {
     return result;
   }
 
-  reset() {
+  async reset() {
     this.cache = null;
-    this.sql.exec("DELETE FROM links");
-    this.sql.exec("DELETE FROM activity");
-    this.sql.exec("INSERT INTO activity(primero) VALUES(NULL)");
+    await this.query("DELETE FROM links");
+    await this.query("DELETE FROM activity");
+    await this.query("INSERT INTO activity(primero) VALUES(NULL)");
   }
 
-  change(session, data) {
-    const { sessions, codes, people } = this.snapshot();
+  async change(session, data) {
+    const { sessions, codes, people } = await this.snapshot();
     const me = sessions.get(session);
     const action = data.accion;
     this.cache = null;
     if (action === "registro") {
       if (me) throw new Invalid("Ya tienes un perfil.");
       const name = field(data, "nombre", 32, true);
-      this.sql.exec("INSERT INTO people(session,code,name,profesion,interes,whatsapp) VALUES(?,?,?,?,?,?)",
+      await this.query("INSERT INTO people(session,code,name,profesion,interes,whatsapp) VALUES($1,$2,$3,$4,$5,$6)",
         session, crypto.randomUUID(), name, ...badge(data));
-      this.sql.exec("INSERT INTO activity(primero) VALUES(?)", name);
-      return [];
+      await this.query("INSERT INTO activity(primero) VALUES($1)", name);
+      return;
     }
     if (!me) throw new Invalid("Primero crea tu gafete.");
     if (action === "gafete") {
-      this.sql.exec("UPDATE people SET profesion=?,interes=?,whatsapp=? WHERE id=?", ...badge(data), me.id);
-      return me.links.map(l => l.sender === me.id ? l.recipient : l.sender);
+      await this.query("UPDATE people SET profesion=$1,interes=$2,whatsapp=$3 WHERE id=$4", ...badge(data), me.id);
+      return;
     }
     if (action === "solicitar") {
       const other = codes.get(data.codigo);
@@ -135,8 +125,8 @@ export class EventStore {
       if (me.links.some(l => l.sender === other.id || l.recipient === other.id)) {
         throw new Invalid("Ya existe una conexión o solicitud.");
       }
-      this.sql.exec("INSERT INTO links(sender,recipient) VALUES(?,?)", me.id, other.id);
-      return [other.id];
+      await this.query("INSERT INTO links(sender,recipient) VALUES($1,$2)", me.id, other.id);
+      return;
     }
     const link = me.links.find(l => l.id === data.id && !l.confirmed);
     if (!link || !["cancelar","aceptar","rechazar"].includes(action) ||
@@ -144,12 +134,11 @@ export class EventStore {
       throw new Invalid("Solicitud no disponible.");
     }
     if (action === "aceptar") {
-      const [event] = this.sql.exec("INSERT INTO activity(primero,segundo) VALUES(?,?) RETURNING id",
+      const [event] = await this.query("INSERT INTO activity(primero,segundo) VALUES($1,$2) RETURNING id",
         people.get(link.sender).name, me.name);
-      this.sql.exec("UPDATE links SET confirmed=? WHERE id=?", event.id, link.id);
+      await this.query("UPDATE links SET confirmed=$1 WHERE id=$2", event.id, link.id);
     } else {
-      this.sql.exec("DELETE FROM links WHERE id=?", link.id);
+      await this.query("DELETE FROM links WHERE id=$1", link.id);
     }
-    return [me.id === link.sender ? link.recipient : link.sender];
   }
 }

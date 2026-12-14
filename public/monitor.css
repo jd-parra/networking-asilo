@@ -329,3 +329,22 @@
   .tv aside { font-size: 2.15em; }
   #tv-result { max-width: 14em; font-size: 2.55em; }
 }
+
+#scan { display:flex; align-items:center; justify-content:center; gap:10px; min-height:52px; }
+#scanner {
+  margin:auto; width:min(400px, 92vw); max-height:92dvh; padding:20px;
+  border:0; border-radius:18px; color:var(--ink); text-align:center;
+}
+#scanner[open] { display:grid; gap:14px; }
+#scanner::backdrop { background:rgb(5 18 44 / 76%); }
+#scanner h2 { font-size:21px; }
+.viewfinder {
+  background:#0e203d; border-radius:12px; position:relative; overflow:hidden;
+  width:min(100%,45dvh); margin:auto; aspect-ratio:1;
+}
+.viewfinder::after {
+  content:""; position:absolute; inset:10%; border:3px solid #fff;
+  border-radius:16px; box-shadow:0 0 0 100vmax #091b3650; pointer-events:none;
+}
+#camera { display:block; width:100%; height:100%; object-fit:cover; }
+#scanner button { min-height:46px; }

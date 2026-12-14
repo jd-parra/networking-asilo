@@ -1,0 +1,60 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run build",
+  "outputDirectory": "public",
+  "functions": {
+    "api/app.js": {
+      "includeFiles": "views/*.html"
+    }
+  },
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/participar.html",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/participar.html",
+      "destination": "/api/app?page=participar"
+    },
+    {
+      "source": "/monitor.html",
+      "destination": "/api/app?page=monitor"
+    },
+    {
+      "source": "/pantalla.html",
+      "destination": "/api/app?page=pantalla"
+    },
+    {
+      "source": "/en-vivo.html",
+      "destination": "/api/app?page=en-vivo"
+    },
+    {
+      "source": "/personal.png",
+      "destination": "/api/app?image=personal"
+    },
+    {
+      "source": "/qr.png",
+      "destination": "/api/app?image=qr"
+    },
+    {
+      "source": "/api/estado",
+      "destination": "/api/app?action=estado"
+    },
+    {
+      "source": "/api/perfil",
+      "destination": "/api/app?action=perfil"
+    },
+    {
+      "source": "/api/participar",
+      "destination": "/api/app?action=participar"
+    },
+    {
+      "source": "/api/control",
+      "destination": "/api/app?action=control"
+    }
+  ]
+}

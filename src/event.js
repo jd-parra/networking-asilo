@@ -59,27 +59,39 @@ export class EventStore {
         return { id:p.id, name:p.name, count:p.count, puesto:p.puesto };
       });
     const [last] = await this.query("SELECT COALESCE(MAX(id),0) AS cursor FROM activity");
-    const [settings] = await this.query("SELECT mission_goal,mission_start,mission_title,mission_description,mission_professions FROM event_version WHERE id=1");
+    const [settings] = await this.query("SELECT mission_goal,mission_start,mission_title,mission_description,mission_professions,mission_manual FROM event_version WHERE id=1");
     const goal = settings.mission_goal;
     let mission = null;
     if (goal !== null) {
       let completed = 0;
       const professions = settings.mission_professions?.split(", ") ?? [];
       const valid = new Set(professions.map(normalizeProfession));
+      const manual = settings.mission_manual;
+      const approvals = manual ? await this.query("SELECT person FROM mission_approvals") : [];
+      const approved = new Set(approvals.map(row => row.person));
+      const pending = [];
       for (const person of people.values()) {
         const connections = person.links.filter(link => link.confirmed > settings.mission_start);
         person.missionCount = connections.length;
-        person.missionProfessionMatched = valid.size === 0 || connections.some(link => {
+        const matches = valid.size === 0 ? [] : connections.filter(link => {
           const profession = link.sender === person.id ? link.recipient_profession : link.sender_profession;
           return profession != null && valid.has(normalizeProfession(profession));
         });
-        person.missionCompleted = person.missionCount >= goal && person.missionProfessionMatched;
+        person.missionProfessionMatched = valid.size === 0 || matches.length > 0;
+        const eligible = person.missionCount >= goal && person.missionProfessionMatched;
+        person.missionPending = eligible && manual && !approved.has(person.id);
+        person.missionCompleted = eligible && !person.missionPending;
+        if (person.missionPending) {
+          const contacts = matches.map(link => people.get(link.sender === person.id ? link.recipient : link.sender).name);
+          pending.push({ id:person.id, nombre:person.name, coincidencias:contacts });
+        }
         if (person.missionCompleted) completed++;
       }
       mission = { meta:goal, completaron:completed,
         titulo:settings.mission_title ?? "Misión del evento",
         descripcion:settings.mission_description ?? "",
-        ...(professions.length ? { profesiones:professions } : {}) };
+        ...(professions.length ? { profesiones:professions } : {}),
+        ...(manual ? { manual:true, inicio:settings.mission_start, pendientes:pending } : {}) };
     }
     this.cache = { people, sessions, codes, ranking, conexiones, cursor:last.cursor, mission };
     return this.cache;
@@ -90,6 +102,10 @@ export class EventStore {
     const state = { ranking, conexiones, participar:url.origin + "/registro", mision:mission };
     if (url.searchParams.has("tv")) {
       state.ranking = ranking.slice(0,4).filter(p => p.count);
+      if (mission?.manual) {
+        const { pendientes, ...summary } = mission;
+        state.mision = summary;
+      }
       const since = url.searchParams.get("desde");
       state.eventos = since && /^\d{1,15}$/.test(since) && Number(since) < cursor
         ? [...await this.query("SELECT * FROM activity WHERE id > $1 ORDER BY id LIMIT 50", Number(since))] : [];
@@ -108,6 +124,11 @@ export class EventStore {
     if (mission) {
       const { meta, titulo, descripcion } = mission;
       result.mision = { meta, titulo, descripcion, avance:Math.min(me.missionCount, meta) };
+      if (mission.manual) {
+        result.mision.manual = true;
+        result.mision.pendienteValidacion = me.missionPending;
+        result.mision.cumplida = me.missionCompleted;
+      }
       if (mission.profesiones) {
         result.mision.profesiones = mission.profesiones;
         result.mision.profesionCumplida = me.missionProfessionMatched;
@@ -135,7 +156,7 @@ export class EventStore {
     return result;
   }
 
-  async startMission({ meta: goal, titulo, descripcion, profesiones }) {
+  async startMission({ meta: goal, titulo, descripcion, profesiones, manual }) {
     const { ranking, cursor, mission } = await this.snapshot();
     if (!Number.isSafeInteger(goal) || goal < 1) throw new Invalid("Escribe una meta de al menos una conexión.");
     if (titulo != null && (typeof titulo !== "string" || titulo.length > 65)) {
@@ -148,16 +169,29 @@ export class EventStore {
       throw new Invalid("La lista de profesiones admite hasta 160 caracteres.");
     }
     const allowed = (profesiones ?? "").split(",").map(value => value.trim()).filter(Boolean);
+    if (manual != null && typeof manual !== "boolean") throw new Invalid("La validación manual debe activarse o desactivarse.");
     if (mission) throw new Invalid("Termina la misión activa antes de empezar otra.");
     if (ranking.length <= goal) throw new Invalid("Necesitas al menos " + (goal + 1) + " asistentes para esta misión.");
     await this.query(`UPDATE event_version SET mission_goal=$1, mission_start=$2,
-      mission_title=$3, mission_description=$4, mission_professions=$5 WHERE id=1`,
-      goal, cursor, titulo?.trim() || null, descripcion?.trim() || null, allowed.join(", ") || null);
+      mission_title=$3, mission_description=$4, mission_professions=$5, mission_manual=$6 WHERE id=1`,
+      goal, cursor, titulo?.trim() || null, descripcion?.trim() || null, allowed.join(", ") || null, manual === true);
+  }
+
+  async approveMission({ participante, inicio }) {
+    const { people, mission } = await this.snapshot();
+    if (!mission?.manual || mission.inicio !== inicio) {
+      throw new Invalid("La misión cambió. Revisa la lista antes de aprobar.");
+    }
+    if (!people.get(participante)?.missionPending) {
+      throw new Invalid("Esta persona ya no tiene una revisión pendiente.");
+    }
+    await this.query("INSERT INTO mission_approvals(person) VALUES($1)", participante);
   }
 
   async endMission() {
+    await this.query("DELETE FROM mission_approvals");
     await this.query(`UPDATE event_version SET mission_goal=NULL, mission_start=NULL,
-      mission_title=NULL, mission_description=NULL, mission_professions=NULL WHERE id=1`);
+      mission_title=NULL, mission_description=NULL, mission_professions=NULL, mission_manual=FALSE WHERE id=1`);
   }
 
   async reset() {

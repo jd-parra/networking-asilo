@@ -458,7 +458,7 @@
 #mission-form[hidden] { display:none; }
 #mission-form > div { display:grid; gap:5px; }
 #mission-form > div:nth-child(-n+2) { grid-column:1/-1; }
-#mission-form :is(input, textarea) {
+#mission-form :is(input:not([type="checkbox"]), textarea) {
   width:100%; padding:10px; min-height:46px; border:1px solid #adc1df; border-radius:7px; font:inherit;
 }
 #mission-form textarea { resize:vertical; }
@@ -486,3 +486,15 @@
 .request-group li:last-child { margin-bottom:0; }
 #mission-form .mission-professions { grid-column:1/-1; }
 #profile #mission-profession-status { margin-top:6px; font-size:13px; }
+
+
+#mission-form .mission-manual {
+  display:flex; align-items:center; gap:8px; grid-column:1/-1;
+  color:var(--ink); font-weight:650; min-height:42px; cursor:pointer;
+}
+#mission-manual { width:18px; height:18px; accent-color:var(--blue); }
+#mission-review h3 { margin:0 0 8px; font-size:16px; }
+#mission-pending { padding:0; margin:0; list-style:none; }
+#mission-pending li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-top:1px solid #dce5f2; }
+#mission-pending li div { min-width:0; overflow-wrap:anywhere; }
+#mission-pending button { flex:none; }

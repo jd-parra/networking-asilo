@@ -90,8 +90,16 @@
           <label for="mission-goal">Conexiones nuevas por persona</label>
           <input id="mission-goal" type="number" required min="1" step="1" value="1">
         </div>
+        <label class="mission-manual" for="mission-manual">
+          <input id="mission-manual" type="checkbox"> Requiere validación manual
+        </label>
         <button id="mission-start" class="monitor-primary" type="submit" disabled>Activar misión</button>
       </form>
+      <section id="mission-review" aria-labelledby="mission-review-title" hidden>
+        <h3 id="mission-review-title">Pendientes de validar</h3>
+        <p id="mission-review-empty">Nadie ha llegado a revisión todavía.</p>
+        <ul id="mission-pending"></ul>
+      </section>
       <p id="mission-error" role="alert"></p>
       <button id="mission-end" class="monitor-secondary" type="button" hidden>Terminar misión</button>
     </section>

@@ -178,3 +178,42 @@ test("profession missions require a matching confirmed contact at the time of co
   const state = await (await send("/api/estado", "", undefined, true)).json();
   assert.equal(state.mision.completaron, 1);
 });
+
+test("only the operator can approve eligible participants in a manual mission", async t => {
+  const { send, join, restart } = await setup(t);
+  const attendee = await join("Ana");
+  const lawyer = await join("Bea", "", "Abogada");
+  const profile = async who => (await send("/api/perfil", who)).json();
+  const operate = action => send("/api/control", "", action, true);
+  const board = async () => (await send("/api/estado", "", undefined, true)).json();
+  const activate = { accion:"activar-mision", meta:1, profesiones:"Abogada", manual:true };
+  assert.equal((await operate(activate)).status, 200);
+  const { inicio } = (await board()).mision;
+  const approve = { accion:"aprobar-mision", inicio, participante:(await profile(attendee)).id };
+  assert.equal((await operate(approve)).status, 409);
+
+  const codigo = (await profile(lawyer)).codigo;
+  assert.equal((await send("/api/participar", attendee, { accion:"solicitar", codigo })).status, 200);
+  const [{id}] = (await profile(lawyer)).recibidas;
+  assert.equal((await send("/api/participar", lawyer, { accion:"aceptar", id })).status, 200);
+  const { mision } = await board();
+  assert.equal(mision.completaron, 0);
+  assert.deepEqual(mision.pendientes, [{ id:approve.participante, nombre:"Ana", coincidencias:["Bea"] }]);
+  assert.equal((await profile(attendee)).mision.pendienteValidacion, true);
+  assert.equal((await profile(attendee)).mision.cumplida, false);
+  const tv = await (await send("/api/estado?tv=1", "", undefined, true)).json();
+  assert.equal(tv.mision.pendientes, undefined);
+  assert.equal((await send("/api/control", attendee, approve)).status, 401);
+  assert.equal((await operate({ ...approve, inicio:inicio - 1 })).status, 409);
+
+  assert.equal((await operate(approve)).status, 200);
+  assert.equal((await operate(approve)).status, 409);
+  restart();
+  assert.equal((await profile(attendee)).mision.cumplida, true);
+  assert.equal((await profile(attendee)).mision.pendienteValidacion, false);
+  assert.equal((await board()).mision.completaron, 1);
+  await operate({ accion:"terminar-mision" });
+  await operate(activate);
+  assert.equal((await board()).mision.completaron, 0);
+  assert.deepEqual((await board()).mision.pendientes, []);
+});

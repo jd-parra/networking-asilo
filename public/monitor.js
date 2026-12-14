@@ -167,11 +167,43 @@ function renderMission(mission) {
       : "Falta una conexión con alguien de profesión " + professions + ".";
   }
   card.dataset.completed = String(completed);
-  byId("mission-progress").textContent = completed
-    ? "¡Misión completada! · " + mission.avance + " de " + mission.meta
-    : "Conexiones nuevas · " + mission.avance + " de " + mission.meta;
+  const progressText = "Conexiones nuevas · " + mission.avance + " de " + mission.meta;
+  const label = completed ? "¡Misión completada!" : mission.pendienteValidacion ? "Pendiente de validación por el organizador" : progressText;
+  const progress = byId("mission-progress");
+  if (progress.textContent !== label) progress.textContent = label;
   byId("mission-meter").max = mission.meta;
   byId("mission-meter").value = mission.avance;
+}
+
+function renderMissionReview(mission, online) {
+  const section = byId("mission-review");
+  section.hidden = !mission?.manual;
+  if (section.hidden) return;
+  byId("mission-review-title").textContent = "Pendientes de validar · " + mission.pendientes.length;
+  byId("mission-review-empty").hidden = Boolean(mission.pendientes.length);
+  const rows = mission.pendientes.map(person => {
+    const row = document.createElement("li");
+    const detail = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = person.nombre;
+    detail.append(name);
+    if (person.coincidencias.length) {
+      const matches = document.createElement("p");
+      matches.textContent = "Conexiones que coinciden · " + person.coincidencias.join(", ");
+      detail.append(matches);
+    }
+    const approve = document.createElement("button");
+    approve.type = "button";
+    approve.className = "monitor-secondary";
+    approve.textContent = "Aprobar";
+    approve.setAttribute("aria-label", "Aprobar misión de " + person.nombre);
+    approve.disabled = !online;
+    approve.onclick = () => submit({ accion:"aprobar-mision", participante:person.id, inicio:mission.inicio });
+    row.append(detail, approve);
+    return row;
+  });
+  const list = byId("mission-pending");
+  list.replaceChildren(...rows);
 }
 
 let controlState;
@@ -179,6 +211,7 @@ function renderMissionControls() {
   const status = byId("mission-status");
   const online = byId("reset").dataset.online === "true";
   const mission = controlState?.mision;
+  renderMissionReview(mission, online);
   const rule = byId("mission-rule");
   rule.hidden = !mission?.profesiones;
   if (mission?.profesiones) {
@@ -229,8 +262,10 @@ function setConnection(connected) {
   const label = document.querySelector("[data-connection]");
   label.textContent = connected ? "En línea" : "Sin conexión";
   label.classList.toggle("connected", connected);
-  byId("reset").dataset.online = String(connected);
-  renderMissionControls();
+  if (byId("reset").dataset.online !== String(connected)) {
+    byId("reset").dataset.online = String(connected);
+    renderMissionControls();
+  }
   byId("reset").disabled = !connected || !Number(byId("people").textContent);
 }
 
@@ -333,7 +368,7 @@ async function submit(body) {
   busy = true;
   revision++;
   const badgeForm = body.accion === "registro" || body.accion === "gafete";
-  const missionAction = body.accion === "activar-mision" || body.accion === "terminar-mision";
+  const missionAction = ["activar-mision","terminar-mision","aprobar-mision"].includes(body.accion);
   const status = badgeForm ? byId("form-error") : missionAction ? byId("mission-error") : feedback;
   if (badgeForm) byId("save").disabled = true;
   try {
@@ -391,6 +426,7 @@ if (control) {
       titulo: byId("mission-title").value,
       descripcion: byId("mission-description").value,
       profesiones: byId("mission-professions").value,
+      manual: byId("mission-manual").checked,
       meta: Number(byId("mission-goal").value)
     });
   };

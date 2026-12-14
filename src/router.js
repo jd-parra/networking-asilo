@@ -89,6 +89,7 @@ export async function handleEvent(request, store) {
     switch (body.accion) {
       case "reiniciar": await store.reset(); break;
       case "activar-mision": await store.startMission(body); break;
+      case "aprobar-mision": await store.approveMission(body); break;
       case "terminar-mision": await store.endMission(); break;
       default: throw new Invalid("Acción inválida.");
     }

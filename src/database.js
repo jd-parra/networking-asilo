@@ -10,10 +10,14 @@ export async function initialize(query) {
     ADD COLUMN IF NOT EXISTS mission_start INTEGER,
     ADD COLUMN IF NOT EXISTS mission_title TEXT,
     ADD COLUMN IF NOT EXISTS mission_description TEXT,
-    ADD COLUMN IF NOT EXISTS mission_professions TEXT`);
+    ADD COLUMN IF NOT EXISTS mission_professions TEXT,
+    ADD COLUMN IF NOT EXISTS mission_manual BOOLEAN NOT NULL DEFAULT FALSE`);
   await query(`CREATE TABLE IF NOT EXISTS people (
     id SERIAL PRIMARY KEY, session TEXT UNIQUE NOT NULL, code TEXT UNIQUE NOT NULL,
     name TEXT NOT NULL, profesion TEXT NOT NULL, interes TEXT NOT NULL, whatsapp TEXT NOT NULL
+  )`);
+  await query(`CREATE TABLE IF NOT EXISTS mission_approvals (
+    person INTEGER PRIMARY KEY REFERENCES people(id)
   )`);
   await query(`CREATE TABLE IF NOT EXISTS links (
     id SERIAL PRIMARY KEY, sender INTEGER REFERENCES people(id) NOT NULL,

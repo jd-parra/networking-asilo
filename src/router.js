@@ -30,7 +30,7 @@ export async function route(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 16) return fail(503, "Evento sin configurar.");
-  if (path === "/") return Response.redirect(url.origin + "/participar.html", 302);
+  if (path === "/") return Response.redirect(url.origin + "/registro", 302);
   if (admin.has(path)) {
     const expected = "Basic " + btoa("admin:" + env.ADMIN_PASSWORD);
     const actual = request.headers.get("Authorization") ?? "";
@@ -50,7 +50,7 @@ export async function route(request, env) {
   if (post && (!request.headers.get("Content-Type")?.startsWith("application/json") ||
     !/^[1-9]\d{0,3}$/.test(request.headers.get("Content-Length")) ||
     Number(request.headers.get("Content-Length")) > 2048)) return fail(400,"Solicitud inválida.");
-  if (path === "/qr.png") return qr(url.origin + "/participar.html");
+  if (path === "/qr.png") return qr(url.origin + "/registro");
   if (api.has(path)) {
     if (!admin.has(path) && !session(request)) return fail(403,"Recarga el gafete.");
     try {
@@ -80,7 +80,7 @@ export async function handleEvent(request, store) {
     case "/api/perfil": return json(await store.profile(id, code));
     case "/personal.png": {
       const person = (await store.snapshot()).sessions.get(id);
-      return person ? qr(url.origin + "/participar.html#" + person.code) : fail(403,"Crea tu gafete.");
+      return person ? qr(url.origin + "/registro#" + person.code) : fail(403,"Crea tu gafete.");
     }
   }
   const body = await request.json().catch(() => null);

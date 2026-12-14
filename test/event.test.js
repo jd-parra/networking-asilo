@@ -75,7 +75,7 @@ test("two independent profiles, privacy, scoring, recovery and reset",async t=>{
   assert.equal(rescanned.destino,undefined);
   const state = await board();
   assert.equal(state.conexiones,1);
-  assert.equal(state.participar,origin+"/participar.html");
+  assert.equal(state.participar,origin+"/registro");
   assert.equal(state.eventos.length,3);
   assert.deepEqual(state.ranking.map(p=>p.puesto),[1,2]);
   assert.doesNotMatch(JSON.stringify(state),/584121234567|session|codigo/);
@@ -98,6 +98,6 @@ test("every configured rewrite maps to its original URL", async()=>{
   const { readFile } = await import("node:fs/promises");
   const config = JSON.parse(await readFile("vercel.json","utf8"));
   for (const {source,destination} of config.rewrites) {
-    assert.equal(originalUrl(origin+destination).pathname,source);
+    assert.equal(originalUrl(origin+destination).pathname,originalUrl(origin+source).pathname);
   }
 });

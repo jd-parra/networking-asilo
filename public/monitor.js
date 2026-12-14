@@ -55,7 +55,7 @@ function renderProfile(state) {
   byId("topic").textContent = state.interes ? "Hablemos de " + state.interes : "";
   byId("stats").textContent = state.count + (state.count === 1 ? " conexión" : " conexiones") +
     (state.count ? " · Puesto " + state.puesto : "");
-  byId("share").href = location.origin + "/participar.html#" + state.codigo;
+  byId("share").href = location.origin + "/registro#" + state.codigo;
   if (!byId("personal").src) byId("personal").src = "personal.png";
 
   const invite = byId("invite");

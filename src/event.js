@@ -55,7 +55,7 @@ export class EventStore {
 
   async state(url) {
     const { ranking, conexiones, cursor } = await this.snapshot();
-    const state = { ranking, conexiones, participar:url.origin + "/participar.html" };
+    const state = { ranking, conexiones, participar:url.origin + "/registro" };
     if (url.searchParams.has("tv")) {
       state.ranking = ranking.slice(0,4).filter(p => p.count);
       const since = url.searchParams.get("desde");

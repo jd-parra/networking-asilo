@@ -10,9 +10,22 @@ Desde la carpeta del proyecto ejecuta `bash publicar.sh`. El script instala las 
 
 Usa siempre el dominio de producción de Vercel en la TV y los gafetes. Las URL temporales de cada despliegue tienen cookies distintas. La contraseña del operador se genera en `.env.admin` y se sube a Vercel como secreto de producción. Guarda una copia en tu gestor de contraseñas. No la subas a Git. En el Mac copia la clave con `cut -d= -f2 .env.admin | tr -d '\n' | pbcopy`.
 
+## Enlaces del evento
+
+| Ruta | Uso |
+| --- | --- |
+| `/registro` | Crear o recuperar el gafete en el mismo navegador |
+| `/control` | Administrar la ronda |
+| `/tv` | Ver las instrucciones, el Top 4 y los patrocinadores |
+| `/qr` | Proyectar el QR vertical |
+| `/ranking` | Mostrar el ranking horizontal |
+| `/ranking-vertical` | Mostrar el ranking vertical |
+
+Los enlaces anteriores con extensión HTML siguen disponibles. Los QR personales antiguos y nuevos se pueden escanear desde el gafete.
+
 ## Día del evento
 
-- Abre `/monitor.html` con el usuario `admin` y la clave del operador. Pulsa **Abrir TV del evento** y activa sonido y pantalla completa. La vista directa está en `/pantalla.html?vista=tv`.
+- Abre `/control` con el usuario `admin` y la clave del operador. Pulsa **Abrir TV del evento** y activa sonido y pantalla completa. La vista directa está en `/tv`.
 - Comparte únicamente la raíz de la URL o el QR que aparece en la TV. Cualquier persona con el enlace puede registrarse. Cada persona debe seguir usando el mismo navegador y conservar sus cookies. Pulsa **Escanear QR** para leer el gafete con la cámara o desde una foto. Confirma con **Enviar solicitud**. El lector procesa la imagen en el dispositivo. Cuando el destinatario guarda el contacto, ambos ganan un punto. En caso de empate cuenta quién llegó antes a esa puntuación y luego el orden de registro.
 - WhatsApp es opcional. Solo los contactos confirmados reciben el número. Borrarlo en el gafete no retira copias que otros hayan guardado.
 - **Reiniciar conexiones** elimina solicitudes y conexiones, conserva perfiles y números. Usa una base vacía y exclusiva de este proyecto para cada evento independiente.

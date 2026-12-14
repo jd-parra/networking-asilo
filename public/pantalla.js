@@ -2,9 +2,9 @@
 
 const params = new URLSearchParams(location.search);
 const preview = location.protocol === "file:";
-const isTV = params.get("vista") === "tv" || (preview && !location.search);
-const isQR = params.get("vista") === "qr";
-const isVertical = isQR || params.get("formato") === "vertical";
+const isTV = location.pathname === "/tv" || params.get("vista") === "tv" || (preview && !location.search);
+const isQR = location.pathname === "/qr" || params.get("vista") === "qr";
+const isVertical = isQR || location.pathname === "/ranking-vertical" || params.get("formato") === "vertical";
 if (isTV) {
   document.body.append(document.getElementById("tv").content.cloneNode(true));
   document.title = "Asilo Digital · TV";
@@ -15,12 +15,37 @@ if (isTV) {
   document.title = "Asilo Digital · " + (isQR ? "QR vertical" : isVertical ? "Vertical" : "Horizontal");
 }
 
+function rotateSponsors(container) {
+  const logos = [...container.querySelectorAll("a")];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let active = 0;
+  const interacting = () => document.hidden || container.matches(":focus-within, :hover");
+  async function cycle() {
+    if (!interacting()) {
+      if (!reduced.matches) {
+        await container.animate([{opacity:1}, {opacity:0}], {duration:380}).finished;
+      }
+      if (!interacting()) {
+        logos[active].hidden = true;
+        active = (active + 1) % logos.length;
+        logos[active].hidden = false;
+      }
+      if (!reduced.matches) {
+        await container.animate([{opacity:0}, {opacity:1}], {duration:380}).finished;
+      }
+    }
+    setTimeout(cycle, 5000);
+  }
+  setTimeout(cycle, 5000);
+}
+
 function startTV() {
   const screen = document.querySelector(".tv");
   const status = document.getElementById("tv-status");
   const total = document.getElementById("tv-total");
   const result = document.getElementById("tv-result");
-  const qr = screen.querySelector("img");
+  const qr = screen.querySelector("aside img");
+  rotateSponsors(screen.querySelector(".rotation"));
   const caption = document.getElementById("tv-caption");
   const sound = document.getElementById("tv-sound");
   const full = document.getElementById("tv-full");

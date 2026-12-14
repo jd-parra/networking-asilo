@@ -11,11 +11,35 @@
   "redirects": [
     {
       "source": "/",
-      "destination": "/participar.html",
+      "destination": "/registro",
       "permanent": false
     }
   ],
   "rewrites": [
+    {
+      "source": "/registro",
+      "destination": "/api/app?page=participar"
+    },
+    {
+      "source": "/control",
+      "destination": "/api/app?page=monitor"
+    },
+    {
+      "source": "/tv",
+      "destination": "/api/app?page=pantalla"
+    },
+    {
+      "source": "/qr",
+      "destination": "/api/app?page=pantalla"
+    },
+    {
+      "source": "/ranking",
+      "destination": "/api/app?page=pantalla"
+    },
+    {
+      "source": "/ranking-vertical",
+      "destination": "/api/app?page=pantalla"
+    },
     {
       "source": "/participar.html",
       "destination": "/api/app?page=participar"

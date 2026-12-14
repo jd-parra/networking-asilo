@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>Asilo Digital · Pantalla</title>
   <link rel="stylesheet" href="estilos.css">
   <link rel="stylesheet" href="monitor.css">
@@ -43,13 +44,16 @@
             <img alt="QR de registro del evento" width="450" height="450">
             <span id="tv-caption">Abre la cámara del teléfono</span>
           </aside>
-          <div class="event-sponsors" role="group" aria-label="Patrocinadores del evento">
-        <div class="star-sponsor">
-          <span><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.3 7.2 7.7 1-5.7 5.4 1.5 7.7-6.8-3.9-6.8 3.9 1.5-7.7L1 9.2l7.7-1z"/></svg>Patrocinador estrella</span>
-          <img src="assets/la-mega.png" alt="La Mega 91.1 Mérida">
-        </div>
-        <div class="venue-sponsor"><img src="assets/coworking-274.png" alt="Coworking 274"></div>
-      </div>
+          <div class="event-sponsors rotation" role="group" aria-label="Patrocinadores del evento">
+            <a class="star-sponsor" href="https://coworking274.com/" target="_blank" rel="noopener noreferrer">
+              <span><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.3 7.2 7.7 1-5.7 5.4 1.5 7.7-6.8-3.9-6.8 3.9 1.5-7.7L1 9.2l7.7-1z"/></svg>Patrocinador estrella</span>
+              <img src="assets/coworking-274.png" alt="Coworking 274">
+            </a>
+            <a hidden class="radio-sponsor" href="https://www.lamega91merida.com/" target="_blank" rel="noopener noreferrer"><img src="assets/la-mega.png" alt="La Mega 91.1 Mérida"></a>
+            <a hidden class="partner-logo" href="https://leneo.app/" target="_blank" rel="noopener noreferrer"><img src="assets/leneo_white.svg" alt="Leneo"></a>
+            <a hidden class="partner-logo" href="https://amig.app/" target="_blank" rel="noopener noreferrer"><img src="assets/amigapp_rojo.png" alt="Amigapp"></a>
+            <a hidden class="partner-logo" href="https://lealtadqr.com/" target="_blank" rel="noopener noreferrer"><img src="assets/lealtad_blanco.svg" alt="Lealtad"></a>
+          </div>
         </div>
       </div>
       <div class="tv-tools">
@@ -65,11 +69,11 @@
       <h1>Escanea aquí</h1>
       <img class="qr-code" src="qr.png" alt="Código QR para participar en Asilo Digital">
       <div class="event-sponsors" role="group" aria-label="Patrocinadores del evento">
-        <div class="star-sponsor">
+        <a class="star-sponsor" href="https://coworking274.com/" target="_blank" rel="noopener noreferrer">
           <span><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.3 7.2 7.7 1-5.7 5.4 1.5 7.7-6.8-3.9-6.8 3.9 1.5-7.7L1 9.2l7.7-1z"/></svg>Patrocinador estrella</span>
-          <img src="assets/la-mega.png" alt="La Mega 91.1 Mérida">
-        </div>
-        <div class="venue-sponsor"><img src="assets/coworking-274.png" alt="Coworking 274"></div>
+          <img src="assets/coworking-274.png" alt="Coworking 274">
+        </a>
+        <a class="radio-sponsor" href="https://www.lamega91merida.com/" target="_blank" rel="noopener noreferrer"><img src="assets/la-mega.png" alt="La Mega 91.1 Mérida"></a>
       </div>
       <p>Abre el enlace<br>para participar.</p>
     </main>

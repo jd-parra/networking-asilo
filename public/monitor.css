@@ -115,7 +115,7 @@
   gap: 12px;
   margin-top: 4px;
 }
-.partners a {
+.partners nav a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -124,7 +124,7 @@
   color: var(--link);
 }
 .partners img { max-width: 100%; object-fit: contain; }
-.partners a:hover { background: #edf4ff; }
+.partners nav a:hover { background: #edf4ff; }
 /* Shared sponsor lockup, scaled with the TV canvas. */
 .event-sponsors {
   display:flex; color:white; align-items:center; justify-content:center; gap:1em;
@@ -134,13 +134,23 @@
 .star-sponsor span { display:flex; gap:.4em; justify-content:center; align-items:center; font-size:.88em; font-weight:650; margin-bottom:.5em; }
 .star-sponsor svg { color:#ffda52; width:1.2em; height:1.2em; }
 .event-sponsors img { width:100%; height:auto; display:block; }
-.venue-sponsor { width:10em; padding-left:1em; border-left:1px solid #ffffff60; }
-.venue-sponsor img { margin-block:-17%; }
+.radio-sponsor { width:10em; padding-left:1em; border-left:1px solid #ffffff60; }
+.event-sponsors a { color:inherit; text-decoration:none; }
+.event-sponsors a:hover { opacity:.85; }
+.event-sponsors a:focus-visible { outline:2px solid white; outline-offset:4px; }
+.star-sponsor img { aspect-ratio:4.45; object-fit:cover; }
+.event-sponsors .radio-sponsor img { object-fit:contain; }
 .broadcast-panel .event-sponsors { flex-direction:column; gap:1.6em; border-left:1px solid #ffffff55; font-size:17px; }
-.broadcast-panel .venue-sponsor { border:0; padding:0; }
+.broadcast-panel .radio-sponsor { border:0; padding:0; }
 .partners .event-sponsors { font-size:clamp(9px,3vw,12px); padding:1.4em 1em; background:#0c2863; border-radius:10px; margin-bottom:16px; }
 .tv-entry { display:grid; gap:1.35em; justify-items:center; }
-.tv-entry .event-sponsors { font-size:1.24em; }
+.tv-entry .rotation {
+  font-size:1.22em; height:5.2em; width:23em; position:relative; z-index:51;
+}
+.rotation .star-sponsor { width:15em; }
+.rotation .radio-sponsor { width:16em; border:0; padding:0; }
+.rotation .partner-logo { border-radius:.6em; background:white; padding:.55em 1.1em; }
+.rotation .partner-logo img { width:12em; height:3.2em; object-fit:contain; }
 .qr-poster .event-sponsors { background:#0c2863; padding:1em; border-radius:.6em; font-size:.57em; }
 @media(max-width:800px) {
   .monitor-columns { grid-template-columns:1fr; gap:14px; margin:14px 0; }
@@ -156,7 +166,7 @@
   .connection-state { font-size:12px; }
   .broadcast-panel { grid-template-columns:1fr; gap:18px; padding:20px; }
   .broadcast-panel .event-sponsors { flex-direction:row; gap:1em; font-size:clamp(9px,3.1vw,14px); border:0; border-top:1px solid #ffffff50; padding-top:1.35em; }
-  .broadcast-panel .venue-sponsor { padding-left:1em; border-left:1px solid #ffffff60; }
+  .broadcast-panel .radio-sponsor { padding-left:1em; border-left:1px solid #ffffff60; }
   .launch-tv { width:100%; justify-content:center; }
   .broadcast-panel small { text-align:center; font-size:12px; }
   .monitor .monitor-card { padding:18px; }

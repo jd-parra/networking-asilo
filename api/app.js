@@ -19,8 +19,14 @@ const event = createEvent(async (write, run) => {
     sql => run(queryFor(sql)));
 });
 
+const aliases = new Map([
+  ["/registro", "/participar.html"], ["/control", "/monitor.html"],
+  ...["/tv", "/qr", "/ranking", "/ranking-vertical"].map(path => [path, "/pantalla.html"])
+]);
+
 export function originalUrl(input) {
   const url = new URL(input);
+  if (aliases.has(url.pathname)) url.pathname = aliases.get(url.pathname);
   if (url.pathname === "/api/app") {
     const q = url.searchParams;
     if (q.has("page")) url.pathname = "/" + q.get("page") + ".html";

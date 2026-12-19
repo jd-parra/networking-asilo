@@ -20,8 +20,9 @@ export function openScanner(onCode) {
     if (signal.aborted || !dialog.open) return;
     let link;
     try { link = new URL(data); } catch { /* Ignore arbitrary text. */ }
-    if (!link || link.origin !== location.origin || !["/registro", "/participar.html"].includes(link.pathname) ||
-        !/^#[0-9a-f-]{36}$/.test(link.hash)) {
+    const badgePath = /^\/e\/[a-z0-9][a-z0-9-]*\/registro$/.test(link.pathname) ||
+      ["/registro", "/participar.html"].includes(link.pathname);
+    if (!link || link.origin !== location.origin || !badgePath || !/^#[0-9a-f-]{36}$/.test(link.hash)) {
       hint.textContent = "Usa el QR del gafete de otra persona de este evento.";
       return;
     }

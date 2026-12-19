@@ -8,77 +8,10 @@
       "includeFiles": "views/*.html"
     }
   },
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/registro",
-      "permanent": false
-    }
-  ],
   "rewrites": [
     {
-      "source": "/registro",
-      "destination": "/api/app?page=participar"
-    },
-    {
-      "source": "/control",
-      "destination": "/api/app?page=monitor"
-    },
-    {
-      "source": "/tv",
-      "destination": "/api/app?page=pantalla"
-    },
-    {
-      "source": "/qr",
-      "destination": "/api/app?page=pantalla"
-    },
-    {
-      "source": "/ranking",
-      "destination": "/api/app?page=pantalla"
-    },
-    {
-      "source": "/ranking-vertical",
-      "destination": "/api/app?page=pantalla"
-    },
-    {
-      "source": "/participar.html",
-      "destination": "/api/app?page=participar"
-    },
-    {
-      "source": "/monitor.html",
-      "destination": "/api/app?page=monitor"
-    },
-    {
-      "source": "/pantalla.html",
-      "destination": "/api/app?page=pantalla"
-    },
-    {
-      "source": "/en-vivo.html",
-      "destination": "/api/app?page=en-vivo"
-    },
-    {
-      "source": "/personal.png",
-      "destination": "/api/app?image=personal"
-    },
-    {
-      "source": "/qr.png",
-      "destination": "/api/app?image=qr"
-    },
-    {
-      "source": "/api/estado",
-      "destination": "/api/app?action=estado"
-    },
-    {
-      "source": "/api/perfil",
-      "destination": "/api/app?action=perfil"
-    },
-    {
-      "source": "/api/participar",
-      "destination": "/api/app?action=participar"
-    },
-    {
-      "source": "/api/control",
-      "destination": "/api/app?action=control"
+      "source": "/(.*)",
+      "destination": "/api/app"
     }
   ]
 }

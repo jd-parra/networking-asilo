@@ -124,12 +124,14 @@ function initBoard() {
     boardLabel.textContent = "Conectando…";
     lastPlay.textContent = "Esperando el primer registro.";
     let version = null;
+    const slug = location.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]*)/)?.[1] ?? "";
 
     async function poll() {
       try {
-        const response = await fetch("api/estado", { cache: "no-store" });
+        const response = await fetch("/api/e/" + slug + "/estado", { cache: "no-store" });
         if (!response.ok) throw new Error("Marcador fuera de línea");
         const state = await response.json();
+        if (state.evento) window.asiloMarca?.(state.evento);
         if (state.ranking) {
           boardLabel.textContent = "Conexiones en vivo";
           const snapshot = JSON.stringify(state.ranking);

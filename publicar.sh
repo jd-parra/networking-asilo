@@ -53,7 +53,16 @@ fi
 node -e 'const p=require("./.vercel/project.json"); if(p.projectName && p.projectName!=="networking-asilo") throw Error("Proyecto Vercel inesperado")'
 variables="$(vercel env ls production --no-color 2>&1)" || { echo "$variables" >&2; exit 1; }
 if ! grep -qw DATABASE_URL <<< "$variables"; then
-  vercel integration add neon --plan free -m region=iad1 --environment production --no-env-pull
+  cat >&2 <<'EOF'
+Falta DATABASE_URL de producción. Crea el proyecto en Supabase, abre
+Project Settings → Database → Connection string → Session pooler (puerto 5432)
+y súbela con:
+  vercel env add DATABASE_URL production --sensitive
+EOF
+  exit 1
+fi
+if ! grep -qw GOOGLE_CLIENT_ID <<< "$variables"; then
+  echo 'Aviso: falta GOOGLE_CLIENT_ID. El acceso con Google quedará oculto.' >&2
 fi
 if ! grep -qw ADMIN_PASSWORD <<< "$variables"; then
   if [[ ! -s .env.admin ]]; then
@@ -68,7 +77,7 @@ if ! grep -qw DATABASE_URL <<< "$variables" || ! grep -qw ADMIN_PASSWORD <<< "$v
   exit 1
 fi
 vercel deploy --prod --yes
-echo 'Abre el dominio estable de producción con /monitor.html al final. El usuario es admin.'
+echo 'Abre el dominio estable de producción con /control al final. El usuario es admin.'
 if [[ -s .env.admin ]]; then
   echo 'Para copiar la clave en macOS ejecuta cut -d= -f2 .env.admin | tr -d "\n" | pbcopy'
 fi

@@ -6,15 +6,17 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>Asilo Digital · Control del evento</title>
-  <link rel="stylesheet" href="estilos.css">
-  <link rel="stylesheet" href="monitor.css">
-  <script src="monitor.js" defer></script>
+  <link rel="stylesheet" href="/estilos.css">
+  <link rel="stylesheet" href="/monitor.css">
+  <script src="/marca.js" defer></script>
+  <script src="/monitor.js" defer></script>
 </head>
 <body class="studio">
   <main class="monitor">
     <header class="studio-header">
-      <div class="studio-name"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
-      <h1>Control del evento</h1>
+      <a class="back-link" href="/control">← Eventos</a>
+      <div class="studio-name" data-logo><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
+      <h1>Control · <span data-evento>evento</span> <span data-fecha></span></h1>
       <p class="connection-state" data-connection role="status">Conectando…</p>
     </header>
 
@@ -22,7 +24,7 @@
       <div>
         <h2 id="tv-heading">Proyecta el evento</h2>
         <p>Pulsa el botón y mueve la nueva ventana al televisor. Activa el sonido y la pantalla completa.</p>
-        <a class="launch-tv" href="/tv" target="_blank" rel="noopener">
+        <a class="launch-tv" href="tv" target="_blank" rel="noopener">
           <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4m-5 0h10"/></svg>
           Abrir TV del evento
         </a>
@@ -31,9 +33,9 @@
       <div class="event-sponsors" role="group" aria-label="Patrocinador y aliados del evento">
         <a class="star-sponsor" href="https://coworking274.com/" target="_blank" rel="noopener noreferrer">
           <span><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.3 7.2 7.7 1-5.7 5.4 1.5 7.7-6.8-3.9-6.8 3.9 1.5-7.7L1 9.2l7.7-1z"/></svg>Patrocinador estrella</span>
-          <img src="assets/coworking-274.png" alt="Coworking 274">
+          <img src="/assets/coworking-274.png" alt="Coworking 274">
         </a>
-        <a class="radio-partner" href="https://www.lamega91merida.com/" target="_blank" rel="noopener noreferrer"><span lang="en">Powered by</span><img src="assets/la-mega.png" alt="La Mega 91.1 Mérida"></a>
+        <a class="radio-partner" href="https://www.lamega91merida.com/" target="_blank" rel="noopener noreferrer"><span lang="en">Powered by</span><img src="/assets/la-mega.png" alt="La Mega 91.1 Mérida"></a>
       </div>
     </section>
 
@@ -45,8 +47,8 @@
           <img class="qr-image" src="qr.png" alt="QR de registro" width="180" height="180">
           <div>
             <button class="monitor-primary" id="copy-link" type="button">Copiar enlace</button>
-            <a href="/qr" target="_blank" rel="noopener">Ampliar QR vertical</a>
-            <a href="/registro" data-join target="_blank" rel="noopener">Abrir formulario</a>
+            <a href="qr" target="_blank" rel="noopener">Ampliar QR vertical</a>
+            <a href="registro" data-join target="_blank" rel="noopener">Abrir formulario</a>
           </div>
         </div>
         <p id="copy-result" role="status"></p>
@@ -57,6 +59,8 @@
         <div class="totals">
           <div><strong id="people">–</strong>Asistentes</div>
           <div><strong id="total">–</strong>Conexiones</div>
+          <div><strong id="stat-pending">–</strong>Pendientes</div>
+          <div><strong id="stat-accounts">–</strong>Con Google</div>
         </div>
         <p id="feedback" role="status">Conectando…</p>
         <p id="waiting" hidden></p>
@@ -75,7 +79,25 @@
       </section>
     </div>
 
-    <section class="monitor-card mission-controls" aria-labelledby="missions-heading">
+    <section class="monitor-card" id="event-stats" aria-labelledby="stats-heading" hidden>
+      <h2 id="stats-heading">Estadísticas</h2>
+      <div class="totals">
+        <div><strong id="stat-no-points">–</strong>Sin puntos</div>
+        <div><strong id="stat-mission">–</strong>Completaron misión</div>
+      </div>
+      <p id="stat-times"></p>
+      <div id="stat-hours-block">
+        <h3>Conexiones por hora</h3>
+        <ul id="stat-hours" class="stat-list"></ul>
+      </div>
+      <div id="stat-professions-block">
+        <h3>Profesiones frecuentes</h3>
+        <ul id="stat-professions" class="stat-list"></ul>
+      </div>
+      <a class="monitor-secondary export-link" href="#" download>Descargar asistentes (CSV)</a>
+    </section>
+
+    <section class="monitor-card mission-controls" id="mission-controls" aria-labelledby="missions-heading">
       <h2 id="missions-heading">Misiones del evento</h2>
       <p id="mission-status" role="status">Esperando datos del evento…</p>
       <p id="mission-rule" hidden></p>
@@ -114,8 +136,8 @@
     <details class="operator-options">
       <summary>Mostrar solo el ranking</summary>
       <div class="display-links">
-        <a href="/ranking" target="_blank" rel="noopener"><span class="screen-shape" aria-hidden="true"></span>Horizontal · 16:9</a>
-        <a href="/ranking-vertical" target="_blank" rel="noopener"><span class="screen-shape tall" aria-hidden="true"></span>Vertical · 9:16</a>
+        <a href="ranking" target="_blank" rel="noopener"><span class="screen-shape" aria-hidden="true"></span>Horizontal · 16:9</a>
+        <a href="ranking-vertical" target="_blank" rel="noopener"><span class="screen-shape tall" aria-hidden="true"></span>Vertical · 9:16</a>
       </div>
     </details>
     <details class="operator-options">

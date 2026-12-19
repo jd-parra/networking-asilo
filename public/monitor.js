@@ -3,14 +3,27 @@
 const byId = id => document.getElementById(id);
 const control = Boolean(byId("reset"));
 const feedback = byId("feedback");
+const SLUG = location.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]*)/)?.[1] ?? "";
+const API = "/api/e/" + SLUG + "/";
+const BASE = "/e/" + SLUG + "/";
 let code = location.hash.slice(1);
 let last = "";
 let busy = false;
 let revision = 0;
 let currentProfile;
+let brandingApplied = "";
+let prefilled = false;
+let googleInit;
 const tabs = [...document.querySelectorAll("#badge-tabs [role=tab]")];
 let activeTab = "badge-tab";
 let draftStarted = false;
+
+function applyBranding(evento) {
+  const snapshot = JSON.stringify(evento);
+  if (!evento || snapshot === brandingApplied) return null;
+  brandingApplied = snapshot;
+  return window.asiloMarca?.(evento);
+}
 
 function showTab(id) {
   activeTab = id;
@@ -62,7 +75,66 @@ function addChat(container, item) {
   }
 }
 
+function renderGoogle(state) {
+  const show = Boolean(state.google);
+  for (const el of document.querySelectorAll("[data-cuenta='editor']")) el.hidden = !show || Boolean(state.id);
+  for (const el of document.querySelectorAll("[data-cuenta='perfil']")) el.hidden = !show || !state.id || Boolean(state.cuenta);
+  for (const el of document.querySelectorAll(".cuenta-status")) {
+    el.textContent = state.cuenta ? "Cuenta de Google: " + (state.cuenta.email || state.cuenta.nombre) : "";
+  }
+  if (show) initGoogle(state.google);
+  if (!state.id && state.cuenta && !prefilled) {
+    prefilled = true;
+    byId("name").value ||= state.cuenta.nombre || "";
+    byId("profession").value ||= state.cuenta.profesion || "";
+    byId("interest").value ||= state.cuenta.interes || "";
+    if (state.cuenta.whatsapp) fillPhone(state.cuenta.whatsapp);
+  }
+}
+
+function initGoogle(clientId) {
+  googleInit ??= new Promise(resolve => {
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.onload = resolve;
+    script.onerror = resolve;
+    document.head.append(script);
+  }).then(() => {
+    if (!window.google?.accounts?.id) {
+      for (const el of document.querySelectorAll(".cuenta-status")) el.textContent = "Google no está disponible.";
+      return;
+    }
+    google.accounts.id.initialize({ client_id: clientId, callback: onGoogle });
+    for (const el of document.querySelectorAll("[data-google]")) {
+      google.accounts.id.renderButton(el, { theme:"outline", size:"large", text:"continue_with", locale:"es" });
+    }
+  });
+}
+
+async function onGoogle({ credential }) {
+  const statuses = document.querySelectorAll(".cuenta-status");
+  for (const el of statuses) el.textContent = "Verificando…";
+  try {
+    const response = await fetch("/api/auth/google", {
+      method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({credential})
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "No se pudo verificar Google.");
+    prefilled = false;
+    last = "";
+    await refresh();
+  } catch (error) {
+    for (const el of statuses) el.textContent = error.message;
+  }
+}
+
 function renderProfile(state) {
+  const dinamicas = { ranking:true, misiones:true, whatsapp:true, ...(state.evento?.branding?.dinamicas ?? {}) };
+  applyBranding(state.evento);
+  renderGoogle(state);
+  const phoneField = document.querySelector(".phone-field");
+  if (phoneField) phoneField.hidden = !dinamicas.whatsapp;
   const previousRequests = new Set(currentProfile?.recibidas?.map(item => item.id));
   currentProfile = state;
   byId("badge-tabs").hidden = !state.id;
@@ -105,9 +177,10 @@ function renderProfile(state) {
   byId("who").textContent = state.name;
   byId("role").textContent = state.profesion || "";
   byId("topic").textContent = state.interes ? "Hablemos de " + state.interes : "";
-  byId("stats").textContent = state.count + (state.count === 1 ? " conexión" : " conexiones") +
+  byId("stats").textContent = state.count == null ? "" :
+    state.count + (state.count === 1 ? " conexión" : " conexiones") +
     (state.count ? " · Puesto " + state.puesto : "");
-  if (!byId("personal").src) byId("personal").src = "personal.png";
+  if (!byId("personal").src) byId("personal").src = BASE + "personal.png";
 
   const invite = byId("invite");
   invite.textContent = state.aviso || "";
@@ -236,13 +309,53 @@ function renderMissionControls() {
   else status.textContent = "El progreso empieza a contar al activar la misión.";
 }
 
+function renderStats(stats) {
+  const section = byId("event-stats");
+  if (!section || !stats) return;
+  section.hidden = false;
+  byId("stat-pending").textContent = stats.pendientes;
+  byId("stat-accounts").textContent = stats.conCuenta;
+  byId("stat-no-points").textContent = stats.sinPuntos;
+  byId("stat-mission").textContent = stats.misionCompletaron ?? "–";
+  const times = byId("stat-times");
+  times.textContent = "";
+  if (stats.primerRegistro) {
+    const format = value => new Date(value).toLocaleString("es",
+      { day:"numeric", month:"short", hour:"numeric", minute:"2-digit" });
+    times.textContent = "Primer registro " + format(stats.primerRegistro) +
+      " · último " + format(stats.ultimoRegistro);
+  }
+  const hours = byId("stat-hours");
+  hours.replaceChildren(...stats.porHora.map(row => {
+    const li = document.createElement("li");
+    const hora = new Date(row.hora).toLocaleString("es", { hour:"numeric", minute:"2-digit" });
+    li.textContent = hora + " · " + row.total + (row.total === 1 ? " conexión" : " conexiones");
+    return li;
+  }));
+  byId("stat-hours-block").hidden = !stats.porHora.length;
+  const professions = byId("stat-professions");
+  professions.replaceChildren(...stats.profesionesTop.map(row => {
+    const li = document.createElement("li");
+    li.textContent = row.profesion + " · " + row.total;
+    return li;
+  }));
+  byId("stat-professions-block").hidden = !stats.profesionesTop.length;
+}
+
 function renderControl(state) {
   controlState = state;
+  applyBranding(state.evento);
+  const dinamicas = { misiones:true, ...(state.evento?.branding?.dinamicas ?? {}) };
+  const missions = byId("mission-controls");
+  if (missions) missions.hidden = !dinamicas.misiones;
   renderMissionControls();
   byId("total").textContent = state.conexiones;
   byId("people").textContent = state.ranking.length;
   byId("reset").disabled = !state.ranking.length;
   document.querySelector("[data-join]").href = state.participar;
+  const exportLink = document.querySelector(".export-link");
+  if (exportLink) exportLink.href = API + "export.csv";
+  renderStats(state.estadisticas);
   renderAttendees();
 }
 
@@ -273,7 +386,8 @@ function renderAttendees() {
     if (ranking) li.append(position, name, score);
     else {
       const detail = document.createElement("span");
-      detail.textContent = [person.profesion, person.interes].filter(Boolean).join(" · ");
+      detail.textContent = [person.profesion, person.interes].filter(Boolean).join(" · ") +
+        (person.cuenta ? " · Google" : "");
       li.append(name, score, detail);
     }
     return li;
@@ -294,7 +408,7 @@ function setConnection(connected) {
 async function refresh() {
   const current = ++revision;
   try {
-    const response = await fetch(control ? "api/estado?registros=1" : "api/perfil?c=" + encodeURIComponent(code));
+    const response = await fetch(control ? API + "estado?registros=1&stats=1" : API + "perfil?c=" + encodeURIComponent(code));
     if (!response.ok) throw new Error();
     const state = await response.json();
     if (current !== revision) return;
@@ -394,7 +508,7 @@ async function submit(body) {
   const status = badgeForm ? byId("form-error") : missionAction ? byId("mission-error") : feedback;
   if (badgeForm) byId("save").disabled = true;
   try {
-    const response = await fetch(control ? "api/control" : "api/participar", {
+    const response = await fetch(control ? API + "control" : API + "participar", {
       method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)
     });
     const result = await response.json();
@@ -508,7 +622,7 @@ if (control) {
     if (badge) submit({accion:currentProfile?.id ? "gafete" : "registro", ...badge});
   };
   byId("share").onclick = async () => {
-    const url = location.origin + "/registro#" + currentProfile.codigo;
+    const url = location.origin + BASE + "registro#" + currentProfile.codigo;
     const message = byId("share-result");
     message.textContent = "";
     if (navigator.share) {

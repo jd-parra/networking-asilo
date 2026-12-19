@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Asilo Digital · Eventos</title>
+  <link rel="stylesheet" href="/estilos.css">
+  <link rel="stylesheet" href="/monitor.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body class="studio">
+  <main class="monitor admin">
+    <header class="studio-header">
+      <div class="studio-name"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
+      <h1>Panel de eventos</h1>
+      <p class="connection-state" data-connection role="status">Conectando…</p>
+    </header>
+
+    <section class="monitor-card" aria-labelledby="new-event-heading">
+      <h2 id="new-event-heading">Crear evento</h2>
+      <form id="event-form" class="admin-form">
+        <div class="admin-fields">
+          <div>
+            <label for="event-name">Nombre del evento</label>
+            <input id="event-name" maxlength="80" required placeholder="Meetup Tech Mérida">
+          </div>
+          <div>
+            <label for="event-slug">Slug (URL)</label>
+            <input id="event-slug" maxlength="40" pattern="[a-z0-9][a-z0-9-]*" placeholder="meetup-tech-merida" aria-describedby="slug-help">
+            <p id="slug-help" class="admin-help">Minúsculas, números y guiones. Queda en /e/tu-slug/registro.</p>
+          </div>
+          <div>
+            <label for="event-date">Fecha</label>
+            <input id="event-date" type="date">
+          </div>
+        </div>
+        <p id="event-error" class="field-error" role="alert"></p>
+        <button class="monitor-primary" type="submit">Crear evento</button>
+      </form>
+    </section>
+
+    <section aria-labelledby="list-heading">
+      <h2 id="list-heading" class="admin-heading">Eventos</h2>
+      <p id="feedback" role="status">Conectando…</p>
+      <ul id="events" class="event-admin-list"></ul>
+    </section>
+
+    <template id="event-card">
+      <li class="monitor-card event-card">
+        <div class="event-card-head">
+          <div>
+            <h3 data-name></h3>
+            <p class="event-meta"><span data-date></span><span data-slug></span></p>
+          </div>
+          <span class="event-status" data-status></span>
+        </div>
+        <div class="totals event-totals">
+          <div><strong data-registered>–</strong>Asistentes</div>
+          <div><strong data-links>–</strong>Conexiones</div>
+          <div><strong data-pending>–</strong>Pendientes</div>
+        </div>
+        <div class="event-actions">
+          <a data-monitor class="monitor-primary" target="_blank" rel="noopener">Control</a>
+          <a data-tv class="monitor-secondary" target="_blank" rel="noopener">TV</a>
+          <a data-join class="monitor-secondary" target="_blank" rel="noopener">Registro</a>
+          <button type="button" class="monitor-secondary" data-toggle-edit>Editar</button>
+          <button type="button" class="monitor-secondary" data-status-btn></button>
+        </div>
+        <form class="event-editor" data-editor hidden>
+          <h4>Datos del evento</h4>
+          <div class="admin-fields">
+            <div>
+              <label>Nombre <input data-f="nombre" maxlength="80"></label>
+            </div>
+            <div>
+              <label>Fecha <input data-f="fecha" type="date"></label>
+            </div>
+            <div>
+              <label>Estado
+                <select data-f="estado">
+                  <option value="draft">Borrador (oculto)</option>
+                  <option value="live">En vivo</option>
+                  <option value="closed">Cerrado</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <h4>Branding</h4>
+          <div class="admin-fields">
+            <div>
+              <label>Color principal <input data-f="color" type="color"></label>
+            </div>
+            <div>
+              <label>Lema <input data-f="lema" maxlength="120" placeholder="Frase bajo el nombre"></label>
+            </div>
+            <div>
+              <label>Logo <input data-f="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
+              <p class="admin-help">PNG, JPEG, SVG o WebP de menos de 280 KB.</p>
+              <p><img data-logo-preview class="logo-preview" alt="" hidden> <button type="button" class="monitor-secondary" data-logo-remove hidden>Quitar logo</button></p>
+            </div>
+          </div>
+          <h4>Patrocinadores</h4>
+          <ul class="sponsor-list" data-sponsors></ul>
+          <div class="admin-fields sponsor-add">
+            <div><label>Nombre <input data-s="nombre" maxlength="60"></label></div>
+            <div><label>Enlace <input data-s="url" placeholder="https://"></label></div>
+            <div><label>Imagen <input data-s="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label></div>
+            <label class="admin-check"><input data-s="estrella" type="checkbox"> Estrella</label>
+            <button type="button" class="monitor-secondary" data-add="patrocinadores">Agregar</button>
+          </div>
+          <h4>Aliados (powered by)</h4>
+          <ul class="sponsor-list" data-allies></ul>
+          <div class="admin-fields sponsor-add">
+            <div><label>Nombre <input data-a="nombre" maxlength="60"></label></div>
+            <div><label>Enlace <input data-a="url" placeholder="https://"></label></div>
+            <div><label>Imagen <input data-a="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label></div>
+            <button type="button" class="monitor-secondary" data-add="aliados">Agregar</button>
+          </div>
+          <h4>Dinámicas</h4>
+          <div class="admin-checks">
+            <label class="admin-check"><input data-d="ranking" type="checkbox"> Ranking y puntos</label>
+            <label class="admin-check"><input data-d="misiones" type="checkbox"> Misiones</label>
+            <label class="admin-check"><input data-d="whatsapp" type="checkbox"> Campo WhatsApp</label>
+          </div>
+          <p class="field-error" data-error role="alert"></p>
+          <p class="admin-help" data-saved role="status"></p>
+          <button type="submit" class="monitor-primary">Guardar cambios</button>
+        </form>
+      </li>
+    </template>
+  </main>
+</body>
+</html>

@@ -6,13 +6,16 @@
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <title>Asilo Digital · Participar</title>
-  <link rel="stylesheet" href="estilos.css">
-  <link rel="stylesheet" href="monitor.css">
-  <script src="monitor.js" defer></script>
+  <link rel="stylesheet" href="/estilos.css">
+  <link rel="stylesheet" href="/monitor.css">
+  <script src="/marca.js" defer></script>
+  <script src="/monitor.js" defer></script>
 </head>
 <body class="studio join-page">
   <main class="monitor-card join-card">
-    <div class="studio-name"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
+    <div class="studio-name" data-logo><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
+    <p class="event-title"><strong data-evento></strong> <span data-fecha></span></p>
+    <p class="event-lema" data-lema hidden></p>
     <div id="badge-tabs" role="tablist" aria-label="Mi perfil" hidden>
       <button id="badge-tab" type="button" role="tab" aria-selected="true" aria-controls="profile">Mi gafete</button>
       <button id="contacts-tab" type="button" role="tab" aria-selected="false" aria-controls="directory" tabindex="-1">Contactos<span id="requests" aria-live="polite" hidden></span></button>
@@ -24,6 +27,11 @@
     </button>
     <p role="status" id="feedback">Conectando…</p>
     <div id="editor" hidden>
+      <div class="cuenta" data-cuenta="editor" hidden>
+        <p class="cuenta-status" role="status"></p>
+        <div data-google></div>
+        <p class="cuenta-note">Entra con Google y tu perfil se reutiliza en los próximos eventos. Sin cuenta también puedes participar.</p>
+      </div>
       <form id="register" novalidate>
         <h1>Tu gafete</h1>
         <label for="name">Nombre o alias público</label>
@@ -106,6 +114,11 @@
         Compartir mi gafete
       </button>
       <p id="share-result" role="status"></p>
+      <div class="cuenta" data-cuenta="perfil" hidden>
+        <p class="cuenta-status" role="status"></p>
+        <div data-google></div>
+        <p class="cuenta-note">Vincula tu Google y tu gafete te seguirá al próximo evento.</p>
+      </div>
     </section>
     <section id="directory" role="tabpanel" aria-labelledby="contacts-tab" tabindex="0" hidden>
       <p id="stats"></p>
@@ -129,20 +142,20 @@
       <div class="event-sponsors" role="group" aria-label="Patrocinador del evento">
         <a class="star-sponsor" href="https://coworking274.com/" target="_blank" rel="noopener noreferrer">
           <span><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.3 7.2 7.7 1-5.7 5.4 1.5 7.7-6.8-3.9-6.8 3.9 1.5-7.7L1 9.2l7.7-1z"/></svg>Patrocinador estrella</span>
-          <img src="assets/coworking-274.png" alt="Coworking 274">
+          <img src="/assets/coworking-274.png" alt="Coworking 274">
         </a>
       </div>
       <span lang="en">Powered by</span>
       <nav aria-label="Aliados de Asilo Digital">
-        <a class="radio-partner" href="https://www.lamega91merida.com/" target="_blank" rel="noopener noreferrer"><img src="assets/la-mega-rojo.png" alt="La Mega 91.1 Mérida"></a>
+        <a class="radio-partner" href="https://www.lamega91merida.com/" target="_blank" rel="noopener noreferrer"><img src="/assets/la-mega-rojo.png" alt="La Mega 91.1 Mérida"></a>
         <a href="https://leneo.app" target="_blank" rel="noopener noreferrer">
-          <img src="assets/leneo_white.svg" alt="Leneo" width="80" height="25">
+          <img src="/assets/leneo_white.svg" alt="Leneo" width="80" height="25">
         </a>
         <a href="https://amig.app" target="_blank" rel="noopener noreferrer">
-          <img src="assets/amigapp_rojo.png" alt="Amigapp" width="98" height="24">
+          <img src="/assets/amigapp_rojo.png" alt="Amigapp" width="98" height="24">
         </a>
         <a href="https://lealtadqr.com" target="_blank" rel="noopener noreferrer">
-          <img src="assets/lealtad_blanco.svg" alt="Lealtad" width="80" height="27">
+          <img src="/assets/lealtad_blanco.svg" alt="Lealtad" width="80" height="27">
         </a>
       </nav>
     </footer>

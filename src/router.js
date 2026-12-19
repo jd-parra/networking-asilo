@@ -1,6 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode/lib/core/qrcode.js";
 import { Invalid } from "./event.js";
+import { verifyGoogle, linkGoogle } from "./auth.js";
+import { listEvents, createEventRow, updateEventRow, saveAsset } from "./admin.js";
 
 const headers = { "Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer",
   "X-Content-Type-Options":"nosniff", "X-Frame-Options":"SAMEORIGIN" };
@@ -23,52 +25,192 @@ function session(request) {
   return request.headers.get("Cookie")?.match(/(?:^|; )__Host-asilo=([a-f0-9-]{36})(?:;|$)/)?.[1];
 }
 
-const admin = new Set(["/monitor.html","/pantalla.html","/en-vivo.html","/api/control","/api/estado"]);
-const api = new Set(["/api/estado","/api/perfil","/api/participar","/api/control","/personal.png"]);
+const EVENT_PAGES = { registro:"participar.html", control:"monitor.html",
+  tv:"pantalla.html", qr:"pantalla.html", ranking:"pantalla.html",
+  "ranking-vertical":"pantalla.html", "en-vivo":"en-vivo.html" };
+const ADMIN_PAGES = new Set(["control","tv","qr","ranking","ranking-vertical","en-vivo"]);
+const ADMIN_EVENT_API = new Set(["estado","control","export.csv"]);
+const EVENT_API = new Set([...ADMIN_EVENT_API, "perfil","participar","personal.png"]);
+const SLUG = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const LEGACY = { "/registro":"registro", "/participar.html":"registro", "/tv":"tv", "/qr":"qr",
+  "/ranking":"ranking", "/ranking-vertical":"ranking-vertical", "/en-vivo.html":"en-vivo",
+  "/monitor.html":"control", "/pantalla.html":"tv" };
+
+function isAdmin(request, env) {
+  const expected = "Basic " + btoa("admin:" + env.ADMIN_PASSWORD);
+  const actual = request.headers.get("Authorization") ?? "";
+  const bytes = new TextEncoder();
+  return /^[ -~]+$/.test(actual) && actual.length === expected.length &&
+    timingSafeEqual(bytes.encode(expected), bytes.encode(actual));
+}
+
+function adminGate() {
+  return new Response("Acceso del organizador", {status:401, headers:{
+    ...headers, "WWW-Authenticate":'Basic realm="Asilo Digital", charset="UTF-8"'
+  }});
+}
+
+async function currentEvent(env) {
+  const [live] = await env.query(q =>
+    q(`SELECT slug FROM events WHERE status='live'
+       ORDER BY date DESC NULLS LAST, id DESC LIMIT 1`));
+  if (live) return live.slug;
+  const [any] = await env.query(q => q("SELECT slug FROM events ORDER BY id DESC LIMIT 1"));
+  return any?.slug;
+}
+
+async function servePage(env, path, setCookie) {
+  const page = await env.page(path);
+  const response = new Response(page.body, page);
+  for (const [name,value] of Object.entries(headers)) response.headers.set(name,value);
+  if (setCookie) {
+    response.headers.append("Set-Cookie", cookie + "=" + crypto.randomUUID() +
+      "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=31536000");
+  }
+  return response;
+}
 
 export async function route(request, env) {
   const url = new URL(request.url);
   const path = url.pathname;
   if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 16) return fail(503, "Evento sin configurar.");
-  if (path === "/") return Response.redirect(url.origin + "/registro", 302);
-  if (admin.has(path)) {
-    const expected = "Basic " + btoa("admin:" + env.ADMIN_PASSWORD);
-    const actual = request.headers.get("Authorization") ?? "";
-    const bytes = new TextEncoder();
-    if (!/^[ -~]+$/.test(actual) || actual.length !== expected.length ||
-        !timingSafeEqual(bytes.encode(expected), bytes.encode(actual))) {
-      return new Response("Acceso del organizador", {status:401, headers:{
-        ...headers, "WWW-Authenticate":'Basic realm="Asilo Digital", charset="UTF-8"'
-      }});
+
+  if (path === "/") return servePage(env, "inicio.html");
+
+  if (LEGACY[path]) {
+    const slug = await currentEvent(env);
+    const target = LEGACY[path] === "control" ? "/control" : slug ? "/e/" + slug + "/" + LEGACY[path] : "/";
+    return Response.redirect(url.origin + target, 302);
+  }
+
+  // Global admin dashboard and API.
+  if (path === "/control" || path === "/admin.html") {
+    if (!isAdmin(request, env)) return adminGate();
+    return servePage(env, "admin.html");
+  }
+  if (path === "/api/control") {
+    if (!isAdmin(request, env)) return adminGate();
+    if (request.method === "GET") {
+      return env.query(async query => json({ eventos: await listEvents(query) }));
     }
-  }
-  const post = path === "/api/control" || path === "/api/participar";
-  if (request.method !== (post ? "POST" : "GET")) return fail(405,"Método no permitido.");
-  if (post && request.headers.get("Origin") !== url.origin) {
-    return fail(403,"Origen inválido.");
-  }
-  if (post && (!request.headers.get("Content-Type")?.startsWith("application/json") ||
-    !/^[1-9]\d{0,3}$/.test(request.headers.get("Content-Length")) ||
-    Number(request.headers.get("Content-Length")) > 2048)) return fail(400,"Solicitud inválida.");
-  if (path === "/qr.png") return qr(url.origin + "/registro");
-  if (api.has(path)) {
-    if (!admin.has(path) && !session(request)) return fail(403,"Recarga el gafete.");
+    if (request.method !== "POST") return fail(405, "Método no permitido.");
+    if (request.headers.get("Origin") !== url.origin) return fail(403, "Origen inválido.");
+    if (!request.headers.get("Content-Type")?.startsWith("application/json") ||
+      !/^[1-9]\d{0,6}$/.test(request.headers.get("Content-Length")) ||
+      Number(request.headers.get("Content-Length")) > 420_000) return fail(400, "Solicitud inválida.");
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== "object") return fail(400, "Solicitud inválida.");
     try {
-      return await env.event(request);
+      return await env.write(async query => {
+        switch (body.accion) {
+          case "crear-evento": return json({ ok:true, slug:await createEventRow(query, body) });
+          case "actualizar-evento": {
+            await updateEventRow(query, body.slug, body);
+            return json({ ok:true });
+          }
+          case "subir-asset": return json({ ok:true, ...(await saveAsset(query, body.slug, body)) });
+          default: throw new Invalid("Acción inválida.");
+        }
+      });
     } catch (error) {
-      if (error instanceof Invalid) return json({error:error.message, campo:error.field}, 409);
+      if (error instanceof Invalid) return json({ error:error.message, campo:error.field }, 409);
       throw error;
     }
   }
-  if (!admin.has(path) && path !== "/participar.html") return fail(404,"Página no encontrada.");
-  const page = await env.page(path);
-  const response = new Response(page.body, page);
-  for (const [name,value] of Object.entries(headers)) response.headers.set(name,value);
-  if (path === "/participar.html" && !session(request)) {
-    response.headers.append("Set-Cookie", cookie + "=" + crypto.randomUUID() +
-      "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=604800");
+
+  // Public event list for the landing page.
+  if (path === "/api/eventos") {
+    if (request.method !== "GET") return fail(405, "Método no permitido.");
+    return env.query(async query => json({ eventos: await query(
+      "SELECT slug, name, date, branding FROM events WHERE status='live' ORDER BY date DESC NULLS LAST") }));
   }
-  return response;
+
+  if (path === "/api/auth/google") {
+    if (request.method !== "POST") return fail(405, "Método no permitido.");
+    if (request.headers.get("Origin") !== url.origin) return fail(403, "Origen inválido.");
+    const id = session(request);
+    if (!id) return fail(403, "Recarga la página.");
+    if (!request.headers.get("Content-Type")?.startsWith("application/json") ||
+      !/^[1-9]\d{0,4}$/.test(request.headers.get("Content-Length")) ||
+      Number(request.headers.get("Content-Length")) > 12288) return fail(400, "Solicitud inválida.");
+    const body = await request.json().catch(() => null);
+    try {
+      const cuenta = await verifyGoogle(body?.credential, env.GOOGLE_CLIENT_ID);
+      const profile = await env.write(query => linkGoogle(query, id, cuenta));
+      return json({ ok:true, cuenta:profile });
+    } catch (error) {
+      if (error instanceof Invalid) return json({ error:error.message }, 409);
+      throw error;
+    }
+  }
+
+  const asset = path.match(/^\/api\/assets\/(\d{1,9})$/);
+  if (asset) {
+    const [row] = await env.query(q => q("SELECT mime, data FROM assets WHERE id=$1", Number(asset[1])));
+    if (!row) return fail(404, "Imagen no encontrada.");
+    return new Response(row.data, { headers: { ...headers, "Content-Type":row.mime,
+      "Cache-Control":"public, max-age=86400, immutable" } });
+  }
+
+  // Event-scoped API: /api/e/{slug}/{accion}
+  const apiMatch = path.match(/^\/api\/e\/([a-z0-9][a-z0-9-]{0,39})\/([a-z.]+)$/);
+  // Event pages and images: /e/{slug}/{recurso}
+  const pageMatch = path.match(/^\/e\/([a-z0-9][a-z0-9-]{0,39})\/([a-z.-]+)$/);
+
+  const dispatch = async (slug, action) => {
+    const normalized = new Request(new URL("/api/" + action + url.search, url), request);
+    try {
+      return await env.event(normalized, slug);
+    } catch (error) {
+      if (error.missing) return fail(404, error.message);
+      if (error instanceof Invalid) return json({ error:error.message, campo:error.field }, 409);
+      throw error;
+    }
+  };
+
+  if (apiMatch) {
+    const [, slug, action] = apiMatch;
+    if (!EVENT_API.has(action)) return fail(404, "Página no encontrada.");
+    const adminPath = ADMIN_EVENT_API.has(action);
+    if (adminPath && !isAdmin(request, env)) return adminGate();
+    const post = action === "control" || action === "participar";
+    if (request.method !== (post ? "POST" : "GET")) return fail(405, "Método no permitido.");
+    if (post && request.headers.get("Origin") !== url.origin) return fail(403, "Origen inválido.");
+    if (post && (!request.headers.get("Content-Type")?.startsWith("application/json") ||
+      !/^[1-9]\d{0,3}$/.test(request.headers.get("Content-Length")) ||
+      Number(request.headers.get("Content-Length")) > 2048)) return fail(400, "Solicitud inválida.");
+    if (!adminPath && !session(request)) return fail(403, "Recarga el gafete.");
+    if (!adminPath) {
+      const [event] = await env.query(q => q("SELECT status FROM events WHERE slug=$1", slug));
+      if (!event || event.status === "draft") return fail(404, "Este evento no existe.");
+    }
+    return dispatch(slug, action);
+  }
+
+  if (pageMatch) {
+    const [, slug, resource] = pageMatch;
+    if (!SLUG.test(slug)) return fail(404, "Página no encontrada.");
+    if (resource === "qr.png") {
+      const [event] = await env.query(q => q("SELECT status FROM events WHERE slug=$1", slug));
+      if (!event || event.status === "draft") return fail(404, "Este evento no existe.");
+      return qr(url.origin + "/e/" + slug + "/registro");
+    }
+    if (resource === "personal.png") {
+      if (!session(request)) return fail(403, "Recarga el gafete.");
+      return dispatch(slug, "personal.png");
+    }
+    const view = EVENT_PAGES[resource];
+    if (!view) return fail(404, "Página no encontrada.");
+    const adminPage = ADMIN_PAGES.has(resource);
+    if (adminPage && !isAdmin(request, env)) return adminGate();
+    if (!adminPage) {
+      const [event] = await env.query(q => q("SELECT status FROM events WHERE slug=$1", slug));
+      if (!event || event.status === "draft") return fail(404, "Este evento no existe.");
+    }
+    return servePage(env, view, resource === "registro" && !session(request));
+  }
+
+  return fail(404, "Página no encontrada.");
 }
 
 export async function handleEvent(request, store) {
@@ -78,13 +220,21 @@ export async function handleEvent(request, store) {
   switch (url.pathname) {
     case "/api/estado": return json(await store.state(url));
     case "/api/perfil": return json(await store.profile(id, code));
-    case "/personal.png": {
-      const person = (await store.snapshot()).sessions.get(id);
-      return person ? qr(url.origin + "/registro#" + person.code) : fail(403,"Crea tu gafete.");
+    case "/api/export.csv": {
+      const csv = await store.csv();
+      return new Response(csv, { headers:{ ...headers, "Content-Type":"text/csv; charset=utf-8",
+        "Content-Disposition":'attachment; filename="' + store.event.slug + '-asistentes.csv"' } });
+    }
+    case "/api/personal.png": {
+      const account = await store.accountOf(id);
+      const { sessions, accounts } = await store.snapshot();
+      const person = sessions.get(id) ?? accounts.get(account);
+      return person ? qr(new URL(request.url).origin + "/e/" + store.event.slug + "/registro#" + person.code)
+        : fail(403, "Crea tu gafete.");
     }
   }
   const body = await request.json().catch(() => null);
-  if (!body || typeof body !== "object") return fail(400,"Solicitud inválida.");
+  if (!body || typeof body !== "object") return fail(400, "Solicitud inválida.");
   if (url.pathname === "/api/control") {
     switch (body.accion) {
       case "reiniciar": await store.reset(); break;

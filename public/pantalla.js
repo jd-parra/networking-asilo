@@ -2,9 +2,11 @@
 
 const params = new URLSearchParams(location.search);
 const preview = location.protocol === "file:";
-const isTV = location.pathname === "/tv" || params.get("vista") === "tv" || (preview && !location.search);
-const isQR = location.pathname === "/qr" || params.get("vista") === "qr";
-const isVertical = isQR || location.pathname === "/ranking-vertical" || params.get("formato") === "vertical";
+const SLUG = location.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]*)/)?.[1] ?? "";
+const section = location.pathname.split("/").pop();
+const isTV = section === "tv" || params.get("vista") === "tv" || (preview && !location.search);
+const isQR = section === "qr" || params.get("vista") === "qr";
+const isVertical = isQR || section === "ranking-vertical" || params.get("formato") === "vertical";
 if (isTV) {
   document.body.append(document.getElementById("tv").content.cloneNode(true));
   document.title = "Asilo Digital · TV";
@@ -13,14 +15,24 @@ if (isTV) {
   document.body.append(document.getElementById(isQR ? "qr" : "ranking").content.cloneNode(true));
   document.body.classList.toggle("is-vertical", isVertical);
   document.title = "Asilo Digital · " + (isQR ? "QR vertical" : isVertical ? "Vertical" : "Horizontal");
+  const frame = document.querySelector("iframe");
+  if (frame) frame.src = preview ? "en-vivo.html?monitor=1" : "/e/" + SLUG + "/en-vivo?monitor=1";
+  if (!preview) {
+    fetch("/api/e/" + SLUG + "/estado", { cache: "no-store" })
+      .then(r => r.ok ? r.json() : null)
+      .then(state => state?.evento && window.asiloMarca?.(state.evento))
+      .catch(() => {});
+  }
 }
 
 function rotateSponsors(container) {
-  const logos = [...container.querySelectorAll("a")];
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let active = 0;
   const interacting = () => document.hidden || container.matches(":focus-within, :hover");
   async function cycle() {
+    const logos = [...container.querySelectorAll("a")];
+    if (!logos.length) return setTimeout(cycle, 5000);
+    active %= logos.length;
     if (!interacting()) {
       if (!reduced.matches) {
         await container.animate([{opacity:1}, {opacity:0}], {duration:380}).finished;
@@ -59,6 +71,8 @@ function startTV() {
   let previousRanking = "";
   let topIds = new Set();
   let cursor = null;
+  let brandingApplied = "";
+  let rankingEnabled = true;
   const announcements = [];
   let timer;
   let audio;
@@ -160,6 +174,14 @@ function startTV() {
   });
 
   function update(state) {
+    if (state.evento) {
+      rankingEnabled = state.evento.branding?.dinamicas?.ranking !== false;
+      const snapshot = JSON.stringify(state.evento);
+      if (snapshot !== brandingApplied) {
+        brandingApplied = snapshot;
+        window.asiloMarca?.(state.evento);
+      }
+    }
     const { ranking, conexiones } = state;
     const change = conexiones - previous;
     const first = previous === null;
@@ -257,7 +279,7 @@ function startTV() {
 
   async function poll() {
     try {
-      const url = "api/estado?tv=1" + (cursor === null ? "" : "&desde=" + cursor);
+      const url = "/api/e/" + SLUG + "/estado?tv=1" + (cursor === null ? "" : "&desde=" + cursor);
       const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(5000) });
       if (!response.ok) throw new Error();
       const state = await response.json();
@@ -273,7 +295,7 @@ function startTV() {
 
   displayPhase();
   setInterval(() => {
-    const rankingTicks = previous > 0 ? 2 : 0;
+    const rankingTicks = rankingEnabled && previous > 0 ? 2 : 0;
     phase = (phase + 1) % (steps.length + rankingTicks);
     displayPhase();
   }, stepDuration);

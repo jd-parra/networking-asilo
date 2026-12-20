@@ -143,7 +143,10 @@
 .event-sponsors .radio-partner img { object-fit:contain; }
 .broadcast-panel .event-sponsors { flex-direction:column; gap:1.6em; border-left:1px solid #ffffff55; font-size:17px; }
 .broadcast-panel .radio-partner { border:0; padding:0; }
-.partners .event-sponsors { font-size:clamp(12px,3.6vw,15px); padding:.5em 1em; margin-bottom:12px; }
+.partners .event-sponsors { font-size:clamp(12px,3.6vw,15px); padding:.35em .6em; margin-bottom:4px; }
+.org-entry { margin-top:18px; text-align:center; }
+.org-entry a { color:var(--muted); font-size:13px; font-weight:600; text-decoration:none; }
+.org-entry a:hover { color:var(--blue); }
 .tv-entry { display:grid; gap:1.35em; justify-items:center; }
 .tv-entry .rotation {
   font-size:1.22em; height:5.2em; width:23em; position:relative; z-index:51;
@@ -204,7 +207,7 @@
 #directory h2 { font-size:20px; }
 #contacts li:first-child { padding-top:0; }
 #contacts li > p { margin-top:3px; }
-#profile, #register, #pending li, #invite { display:grid; gap:12px; }
+#profile, #register, #pending li, #invite { display:grid; gap:10px; }
 #invite:empty, #feedback:empty { display:none; }
 #pending li, #invite { padding:16px; background:#edf4ff; border-radius:10px; margin-block:6px; }
 #profile, #all, #feedback { overflow-wrap:anywhere; }
@@ -558,11 +561,17 @@
 .sk-attendee .sk:nth-child(3) { width:52px; justify-self:end; }
 .tv aside img:not([src]) { background:linear-gradient(90deg, rgba(255,255,255,.07) 25%, rgba(255,255,255,.16) 37%, rgba(255,255,255,.07) 63%); background-size:200% 100%; animation:sk-shimmer 1.5s ease infinite; border-radius:10px; }
 .past-list a { opacity:.78; }
-.event-title { color:var(--muted); font-size:15px; margin-bottom:8px; }
+.event-title { color:var(--muted); font-size:15px; margin:4px 0 8px; display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; }
+.event-title strong { color:var(--ink); }
+.event-title [data-fecha]:not(:empty)::before { content:"· "; }
 .event-lema { color:var(--muted); font-size:14px; margin-bottom:10px; }
-.cuenta { display:grid; gap:10px; padding:14px; margin:0 0 6px; border:1px dashed #b9cbe6; border-radius:10px; background:#f4f8ff; }
-.cuenta-note, .cuenta-status { color:var(--muted); font-size:13px; margin:0; }
+#register h1 { font-size:24px; letter-spacing:-.045em; margin:2px 0 0; }
+#register .privacy-note { font-size:12px; }
+.cuenta { display:grid; gap:8px; padding:12px; margin:0 0 6px; border:1px dashed #b9cbe6; border-radius:10px; background:#f4f8ff; }
+.cuenta-note, .cuenta-status { color:var(--muted); font-size:12px; margin:0; line-height:1.4; }
 .cuenta [data-google] { min-height:44px; }
+.phone-row { display:grid; grid-template-columns:max-content 1fr; gap:10px; align-items:end; }
+.phone-row > div { display:grid; gap:6px; min-width:0; }
 .back-link { color:var(--link); font-size:14px; font-weight:700; text-decoration:none; }
 .back-link:hover { text-decoration:underline; }
 .stat-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:14px; color:var(--muted); }

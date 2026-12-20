@@ -21,6 +21,7 @@
     <ul id="eventos" class="event-list"></ul>
     <h2 class="inicio-sub" id="pasados-title" hidden>Eventos anteriores</h2>
     <ul id="pasados" class="event-list past-list"></ul>
+    <p class="org-entry"><a href="/control">Soy organizador →</a></p>
   </main>
   <script>
     "use strict";
@@ -53,7 +54,7 @@
       const metricas = document.createElement("p");
       metricas.className = "event-metrics";
       const partes = [];
-      if (d) partes.push(d.toLocaleDateString("es", { day:"numeric", month:"long", year:"numeric" }));
+      if (d) partes.push(d.toLocaleDateString("es", { day:"numeric", month:"short", year:"numeric" }));
       partes.push(evento.registrados + (evento.registrados === 1 ? " asistente" : " asistentes"));
       partes.push(evento.conexiones + (evento.conexiones === 1 ? " conexión" : " conexiones"));
       metricas.textContent = partes.join(" · ");

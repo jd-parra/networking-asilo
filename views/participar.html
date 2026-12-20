@@ -53,7 +53,7 @@
       <div class="cuenta" data-cuenta="editor" hidden>
         <p class="cuenta-status" role="status"></p>
         <div data-google></div>
-        <p class="cuenta-note">Entra con Google y tu perfil se reutiliza en los próximos eventos. Sin cuenta también puedes participar.</p>
+        <p class="cuenta-note">Tu perfil se reutiliza en próximos eventos. Sin cuenta también participas.</p>
       </div>
       <form id="register" novalidate>
         <h1>Tu gafete</h1>
@@ -68,8 +68,10 @@
         <p class="field-error" id="interest-error"></p>
         <fieldset class="phone-field">
           <legend>WhatsApp (opcional)</legend>
-          <label for="phone-prefix">País o región</label>
-          <select id="phone-prefix" name="phone-prefix" autocomplete="tel-country-code">
+          <div class="phone-row">
+            <div>
+              <label for="phone-prefix">País</label>
+              <select id="phone-prefix" name="phone-prefix" autocomplete="tel-country-code">
             <option value="58">Venezuela (+58)</option>
             <option value="54">Argentina (+54)</option>
             <option value="591">Bolivia (+591)</option>
@@ -89,14 +91,18 @@
             <option value="595">Paraguay (+595)</option>
             <option value="51">Perú (+51)</option>
             <option value="598">Uruguay (+598)</option>
-            <option value="">Otro · usar código internacional</option>
-          </select>
-          <label for="whatsapp">Número de WhatsApp</label>
-          <input id="whatsapp" type="tel" autocomplete="tel-national" maxlength="32" placeholder="412 1234567" aria-describedby="whatsapp-help whatsapp-error">
-          <p id="whatsapp-help">Solo tus contactos confirmados pueden ver tu número.</p>
+            <option value="">Otro · código internacional</option>
+              </select>
+            </div>
+            <div>
+              <label for="whatsapp">Número</label>
+              <input id="whatsapp" type="tel" autocomplete="tel-national" maxlength="32" placeholder="412 1234567" aria-describedby="whatsapp-help whatsapp-error">
+            </div>
+          </div>
+          <p id="whatsapp-help">Solo tus contactos confirmados ven tu número.</p>
           <p class="field-error" id="whatsapp-error"></p>
         </fieldset>
-        <p>Tu nombre, tus conexiones y tus puntos pueden aparecer en la TV. Otros participantes podrán ver tu gafete.</p>
+        <p class="privacy-note">Tu nombre y puntos pueden verse en la TV y en los gafetes.</p>
         <p id="form-error" class="field-error" role="alert"></p>
         <button class="monitor-primary" id="save">Crear gafete</button>
         <button class="monitor-secondary" type="button" id="cancel-edit" hidden>Cancelar</button>

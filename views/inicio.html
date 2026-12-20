@@ -54,10 +54,10 @@
       partes.push(evento.conexiones + (evento.conexiones === 1 ? " conexión" : " conexiones"));
       metricas.textContent = partes.join(" · ");
       info.append(metricas);
-      const estado = document.createElement("span");
-      estado.className = "event-state " + estado;
-      estado.textContent = estado === "live" ? "En vivo" : "Cerrado";
-      a.append(chip, info, estado);
+      const badge = document.createElement("span");
+      badge.className = "event-state " + estado;
+      badge.textContent = estado === "live" ? "En vivo" : "Cerrado";
+      a.append(chip, info, badge);
       li.append(a);
       return li;
     }

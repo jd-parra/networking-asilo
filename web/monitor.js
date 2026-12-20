@@ -95,6 +95,13 @@ function renderGoogle(state) {
 }
 
 function initGoogle(clientId) {
+  for (const el of document.querySelectorAll("[data-google]")) {
+    if (!el.firstElementChild) {
+      const sk = document.createElement("div");
+      sk.className = "sk sk-google";
+      el.append(sk);
+    }
+  }
   googleInit ??= new Promise(resolve => {
     const script = document.createElement("script");
     script.src = "https://accounts.google.com/gsi/client";
@@ -104,11 +111,13 @@ function initGoogle(clientId) {
     document.head.append(script);
   }).then(() => {
     if (!window.google?.accounts?.id) {
+      for (const el of document.querySelectorAll("[data-google] .sk")) el.remove();
       for (const el of document.querySelectorAll(".cuenta-status")) el.textContent = "Google no está disponible.";
       return;
     }
     google.accounts.id.initialize({ client_id: clientId, callback: onGoogle });
     for (const el of document.querySelectorAll("[data-google]")) {
+      el.querySelector(".sk")?.remove();
       google.accounts.id.renderButton(el, { theme:"outline", size:"large", text:"continue_with", locale:"es" });
     }
   });
@@ -421,6 +430,7 @@ async function refresh() {
     if (control) renderControl(state);
     else renderProfile(state);
     last = snapshot;
+    document.getElementById("skeleton")?.remove();
   } catch {
     if (current !== revision) return;
     if (control) setConnection(false);

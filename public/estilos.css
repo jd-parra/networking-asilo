@@ -189,3 +189,30 @@ a { color: inherit; }
 .team-name, .ranking, .board-story, .leader { min-width:0; }
 .team-name strong, .leader strong { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 .team-list:empty::after { content:"Aún no hay participantes"; display:block; padding:2em 0; font-size:2em; color:var(--muted); }
+
+/* Skeleton loaders (estilo Luma: bloques suaves con shimmer) */
+@keyframes sk-shimmer { to { background-position: -200% 0; } }
+.sk {
+  border-radius: 10px;
+  background: linear-gradient(90deg, #e9eef6 25%, #f5f8fc 37%, #e9eef6 63%);
+  background-size: 200% 100%;
+  animation: sk-shimmer 1.5s ease infinite;
+}
+#skeleton { margin: 18px 0 8px; display: grid; gap: 12px; justify-items: center; }
+.sk-title { width: 55%; height: 26px; }
+.sk-line { width: 70%; height: 14px; }
+.sk-line.short { width: 45%; }
+.sk-qr { width: 168px; height: 168px; border-radius: 14px; margin: 8px 0; }
+.sk-btn { width: 100%; height: 46px; border-radius: 12px; }
+.sk-google { width: 100%; max-width: 320px; height: 40px; border-radius: 20px; margin: 6px auto; }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+
+.powered-by {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--muted, #5b6b8c);
+  margin-top: 2px;
+}

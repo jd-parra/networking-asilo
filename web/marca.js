@@ -85,6 +85,7 @@ window.asiloMarca = (() => {
       root.setProperty("--blue", branding.color);
       root.setProperty("--blue-dark", darker(branding.color));
     }
+    for (const el of document.querySelectorAll("[data-powered]")) el.remove();
     if (Number.isSafeInteger(branding.logo)) {
       for (const el of document.querySelectorAll("[data-logo]")) {
         el.replaceChildren();
@@ -94,6 +95,11 @@ window.asiloMarca = (() => {
         img.width = 42;
         img.height = 42;
         el.append(img, document.createTextNode(" " + evento.nombre));
+        const powered = document.createElement("small");
+        powered.className = "powered-by";
+        powered.setAttribute("data-powered", "");
+        powered.textContent = "Powered by Asilo Digital";
+        el.after(powered);
       }
     }
     if (branding.patrocinadores?.length || branding.aliados?.length) {

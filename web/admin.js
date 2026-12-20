@@ -81,7 +81,7 @@ function fillCard(card, evento) {
   const statusBtn = q("[data-status-btn]");
   statusBtn.textContent = label;
   const editBtn = q("[data-toggle-edit]");
-  editBtn.setAttribute("aria-expanded", "false");
+  const body = q("[data-body]");
   statusBtn.onclick = async () => {
     statusBtn.disabled = true;
     statusBtn.setAttribute("aria-busy", "true");
@@ -92,14 +92,12 @@ function fillCard(card, evento) {
       statusBtn.disabled = false;
       statusBtn.removeAttribute("aria-busy");
       q("[data-error]").textContent = error.message;
-      editor.hidden = false;
-      editBtn.setAttribute("aria-expanded", "true");
     }
   };
   editBtn.onclick = () => {
-    editor.hidden = !editor.hidden;
-    editBtn.setAttribute("aria-expanded", String(!editor.hidden));
-    if (!editor.hidden) editor.scrollIntoView({
+    body.hidden = !body.hidden;
+    editBtn.setAttribute("aria-expanded", String(!body.hidden));
+    if (!body.hidden) editBtn.scrollIntoView({
       block: "start",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
     });

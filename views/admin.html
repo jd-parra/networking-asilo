@@ -61,13 +61,15 @@
 
     <template id="event-card">
       <li class="monitor-card event-card">
-        <div class="event-card-head">
-          <div>
-            <h3 data-name></h3>
-            <p class="event-meta"><span data-date></span><span data-slug></span></p>
-          </div>
+        <button type="button" class="event-card-head" data-toggle-edit aria-expanded="false">
+          <span class="event-card-title">
+            <strong data-name></strong>
+            <span class="event-meta"><span data-date></span><span data-slug></span></span>
+          </span>
           <span class="event-status" data-status></span>
-        </div>
+          <span class="event-chevron" aria-hidden="true"></span>
+        </button>
+        <div class="event-card-body" data-body hidden>
         <div class="totals event-totals">
           <div><strong data-registered>–</strong>Asistentes</div>
           <div><strong data-links>–</strong>Conexiones</div>
@@ -77,10 +79,9 @@
           <a data-monitor class="monitor-primary" target="_blank" rel="noopener">Control</a>
           <a data-tv class="monitor-secondary" target="_blank" rel="noopener">TV</a>
           <a data-join class="monitor-secondary" target="_blank" rel="noopener">Registro</a>
-          <button type="button" class="monitor-secondary" data-toggle-edit>Editar</button>
           <button type="button" class="monitor-secondary" data-status-btn></button>
         </div>
-        <form class="event-editor" data-editor hidden>
+        <form class="event-editor" data-editor>
           <h4>Datos del evento</h4>
           <div class="admin-fields">
             <div>
@@ -159,6 +160,7 @@
           <p class="admin-help" data-saved role="status"></p>
           <button type="submit" class="monitor-primary">Guardar cambios</button>
         </form>
+        </div>
       </li>
     </template>
   </main>

@@ -284,10 +284,12 @@ function startTV() {
       if (!response.ok) throw new Error();
       const state = await response.json();
       if (status.textContent !== "En vivo") status.textContent = "En vivo";
+      status.dataset.state = "live";
       if (!qr.getAttribute("src")) qr.src = "qr.png";
       update(state);
     } catch {
       status.textContent = "Reconectando…";
+      status.dataset.state = "";
     } finally {
       setTimeout(poll, 1800);
     }
@@ -301,6 +303,7 @@ function startTV() {
   }, stepDuration);
   if (preview) {
     status.textContent = "Demostración";
+    status.dataset.state = "demo";
     qr.src = "assets/qr-demo.png";
     caption.textContent = "QR de muestra";
     const ranking = ["Ana", "José", "Camila", "Diego", "Sofía", "Luis"].map((name, id) => ({ id, name, count: 0 }));

@@ -3,9 +3,10 @@
 .monitor .studio-name { font-size:23px; }
 .monitor .studio-name svg { width:34px; height:34px; }
 .monitor h1 { font-size:17px; letter-spacing:-.025em; border-left:1px solid #bdcce2; padding-left:18px; }
-.connection-state { margin-left:auto; display:flex; gap:8px; align-items:center; font-weight:650; font-size:14px; }
+.connection-state { margin-left:auto; display:flex; gap:8px; align-items:center; font-weight:750; font-size:13px; padding:5px 12px; border-radius:999px; background:#fdf3df; color:#8a5a0d; }
 .connection-state::before { content:""; width:9px; height:9px; border-radius:50%; background:#d38112; }
-.connection-state.connected::before { background:#079461; box-shadow:0 0 0 4px #d7f4e9; }
+.connection-state.connected { background:#d7f4e9; color:#08754e; }
+.connection-state.connected::before { background:#079461; }
 .broadcast-panel {
   background:linear-gradient(115deg,var(--blue),var(--blue-dark));
   border-radius:18px; padding:30px 36px; display:grid; gap:24px;
@@ -264,7 +265,9 @@
 .tv header b { font-size: 3em; font-weight: 900; letter-spacing: -.065em; }
 .tv header b span, .tv header strong { color: var(--blue); }
 .tv header strong { margin-left: auto; font-size: 2.3em; letter-spacing: -.045em; }
-#tv-status { font-size: 1.65em; font-weight: 650; color: var(--muted); }
+#tv-status { font-size: 1.65em; font-weight: 750; padding: .16em .62em; border-radius: 999px; background: rgba(214,147,26,.22); color: #f2b54a; }
+#tv-status[data-state="live"] { background: rgba(7,148,97,.28); color: #52e0ae; }
+#tv-status[data-state="demo"] { background: rgba(255,255,255,.12); color: var(--muted); }
 .tv-stage {
   display: grid;
   grid-template-columns: 62% 38%;
@@ -561,6 +564,7 @@
 .event-card-head h3 { font-size:20px; letter-spacing:-.03em; }
 .event-meta { color:var(--muted); font-size:13px; }
 .event-status { font-size:12px; font-weight:800; text-transform:uppercase; letter-spacing:.05em; padding:4px 10px; border-radius:20px; background:#edf4ff; color:var(--muted); }
+.event-status[data-status="draft"] { background:#fdf3df; color:#8a5a0d; }
 .event-status[data-status="live"] { background:#d7f4e9; color:#08754e; }
 .event-status[data-status="closed"] { background:#f0e5e8; color:#9d2738; }
 .event-totals { border:0; padding:0; }

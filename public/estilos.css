@@ -189,6 +189,10 @@ a { color: inherit; }
 .team-name, .ranking, .board-story, .leader { min-width:0; }
 .team-name strong, .leader strong { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
 .team-list:empty::after { content:"Aún no hay participantes"; display:block; padding:2em 0; font-size:2em; color:var(--muted); }
+.team-list .sk-team .sk:nth-child(1) { width:1.4em; height:1.4em; }
+.team-list .sk-team .sk:nth-child(2) { width:4.3em; height:4.3em; border-radius:50%; }
+.team-list .sk-team .sk:nth-child(3) { width:60%; height:1.2em; }
+.team-list .sk-team .sk:nth-child(4) { width:2.4em; height:1.6em; justify-self:end; }
 
 /* Skeleton loaders (estilo Luma: bloques suaves con shimmer) */
 @keyframes sk-shimmer { to { background-position: -200% 0; } }

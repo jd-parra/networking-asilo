@@ -14,6 +14,10 @@
     <div class="studio-name"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
     <h1 class="inicio-title">Eventos</h1>
     <p id="inicio-status" role="status">Cargando…</p>
+    <ul id="inicio-skeleton" class="event-list" aria-hidden="true">
+      <li><div class="sk-event"><div class="sk sk-date"></div><div class="sk-info"><div class="sk sk-name"></div><div class="sk sk-meta"></div><div class="sk sk-meta short"></div></div><div class="sk sk-pill"></div></div></li>
+      <li><div class="sk-event"><div class="sk sk-date"></div><div class="sk-info"><div class="sk sk-name"></div><div class="sk sk-meta"></div><div class="sk sk-meta short"></div></div><div class="sk sk-pill"></div></div></li>
+    </ul>
     <ul id="eventos" class="event-list"></ul>
     <h2 class="inicio-sub" id="pasados-title" hidden>Eventos anteriores</h2>
     <ul id="pasados" class="event-list past-list"></ul>
@@ -62,12 +66,16 @@
       return li;
     }
     fetch("/api/eventos").then(r => r.json()).then(({enVivo = [], pasados = []}) => {
+      document.getElementById("inicio-skeleton")?.remove();
       status.textContent = enVivo.length ? "" :
         pasados.length ? "No hay eventos activos ahora mismo." : "No hay eventos todavía.";
       for (const evento of enVivo) list.append(item(evento, "live"));
       pastTitle.hidden = !pasados.length;
       for (const evento of pasados) pastList.append(item(evento, "closed"));
-    }).catch(() => { status.textContent = "No se pudo cargar la lista. Recarga la página."; });
+    }).catch(() => {
+      document.getElementById("inicio-skeleton")?.remove();
+      status.textContent = "No se pudo cargar la lista. Recarga la página.";
+    });
   </script>
 </body>
 </html>

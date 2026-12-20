@@ -44,6 +44,7 @@ function initBoard() {
   }
 
   if (!shared) participants.forEach(makeRow);
+  if (!shared) teamList.querySelectorAll(".sk-team").forEach(row => row.remove());
 
   function renderBoard(changedTeam, fullList = participants) {
     const sorted = [...participants].sort((left, right) => right.count - left.count);
@@ -136,7 +137,10 @@ function initBoard() {
           boardLabel.textContent = "Conexiones en vivo";
           const snapshot = JSON.stringify(state.ranking);
           if (snapshot === version) return;
-          if (version === null) previousTotal = state.conexiones * 2;
+          if (version === null) {
+            previousTotal = state.conexiones * 2;
+            teamList.querySelectorAll(".sk-team").forEach(row => row.remove());
+          }
           version = snapshot;
           const visible = state.ranking.slice(0, 4);
           const old = new Map(participants.map(person => [person.id, person]));

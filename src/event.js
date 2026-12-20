@@ -50,7 +50,6 @@ export class EventStore {
 
   async accountOf(session) {
     if (!session) return null;
-    await this.query("INSERT INTO sessions(id) VALUES($1) ON CONFLICT DO NOTHING", session);
     const [row] = await this.query("SELECT account FROM sessions WHERE id=$1", session);
     return row?.account ?? null;
   }
@@ -308,6 +307,7 @@ export class EventStore {
       if (me) throw new Invalid("Ya tienes un perfil en este evento.");
       const name = field(data, "nombre", 32, true);
       const [profesion, interes, whatsapp] = badge(data, dinamicas.whatsapp);
+      await this.query("INSERT INTO sessions(id) VALUES($1) ON CONFLICT DO NOTHING", session);
       await this.query(`INSERT INTO registrations(event,session,account,code,name,profesion,interes,whatsapp)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
         this.event.id, session, accountId, crypto.randomUUID(), name, profesion, interes, whatsapp);

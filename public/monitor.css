@@ -573,6 +573,18 @@
 .phone-row { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(110px,1fr); gap:10px; align-items:end; }
 .phone-row > div { display:grid; gap:6px; min-width:0; }
 .phone-row select { width:100%; }
+#login { display:grid; gap:10px; }
+#login h1 { font-size:27px; letter-spacing:-.045em; margin:0; }
+#login label { font-size:14px; font-weight:650; }
+#login input { padding:12px; font:inherit; border:1px solid #adc1df; border-radius:7px; min-width:0; }
+#login [aria-invalid="true"] { border-color:#b51e39; background:#fff4f5; }
+.password-wrap { position:relative; }
+.password-wrap input { width:100%; padding-right:46px; box-sizing:border-box; }
+.password-wrap button { position:absolute; right:5px; top:50%; transform:translateY(-50%); width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:7px; background:none; color:var(--muted); cursor:pointer; }
+.password-wrap button:hover { color:var(--blue); background:#edf4ff; }
+.password-wrap button[aria-pressed="true"] { color:var(--blue); }
+.field-hint { color:#8a5a0d; font-size:12px; font-weight:600; margin:0; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
 .back-link { color:var(--link); font-size:14px; font-weight:700; text-decoration:none; }
 .back-link:hover { text-decoration:underline; }
 .stat-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:14px; color:var(--muted); }

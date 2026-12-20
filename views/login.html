@@ -15,7 +15,13 @@
     <form id="login" novalidate>
       <h1>Acceso del organizador</h1>
       <label for="clave">Contraseña</label>
-      <input id="clave" type="password" autocomplete="current-password" required autofocus>
+      <div class="password-wrap">
+        <input id="clave" type="password" autocomplete="current-password" required autofocus aria-describedby="caps-hint">
+        <button type="button" id="ver-clave" aria-label="Mostrar contraseña" aria-pressed="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <p class="field-hint" id="caps-hint" hidden>Bloq Mayús está activado.</p>
       <p class="field-error" id="login-error" role="alert"></p>
       <button class="monitor-primary" id="entrar" type="submit">Entrar</button>
     </form>
@@ -26,10 +32,28 @@
     const form = document.getElementById("login");
     const error = document.getElementById("login-error");
     const button = document.getElementById("entrar");
+    const clave = document.getElementById("clave");
+    const capsHint = document.getElementById("caps-hint");
+    const ver = document.getElementById("ver-clave");
+    ver.addEventListener("click", () => {
+      const show = clave.type === "password";
+      clave.type = show ? "text" : "password";
+      ver.setAttribute("aria-pressed", String(show));
+      ver.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+      clave.focus();
+    });
+    for (const ev of ["keydown", "keyup"]) clave.addEventListener(ev, e => {
+      if (e.getModifierState) capsHint.hidden = !e.getModifierState("CapsLock");
+    });
+    clave.addEventListener("input", () => {
+      clave.removeAttribute("aria-invalid");
+      error.textContent = "";
+    });
     form.addEventListener("submit", async ev => {
       ev.preventDefault();
       error.textContent = "";
       button.disabled = true;
+      button.textContent = "Entrando…";
       try {
         const res = await fetch("/api/admin/login", {
           method: "POST",
@@ -38,12 +62,14 @@
         });
         if (!res.ok) {
           const body = await res.json().catch(() => null);
+          clave.setAttribute("aria-invalid", "true");
           throw new Error(body?.error || "No se pudo verificar.");
         }
         location.reload();
       } catch (e) {
         error.textContent = e.message;
         button.disabled = false;
+        button.textContent = "Entrar";
       }
     });
   </script>

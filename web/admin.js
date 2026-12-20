@@ -203,7 +203,11 @@ async function load() {
 
 const nameInput = byId("event-name"), slugInput = byId("event-slug");
 let slugTouched = false;
-slugInput.addEventListener("input", () => { slugTouched = true; });
+slugInput.addEventListener("input", () => {
+  slugTouched = true;
+  const clean = slugInput.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  if (clean !== slugInput.value) slugInput.value = clean;
+});
 nameInput.addEventListener("input", () => {
   if (!slugTouched) slugInput.value = slugify(nameInput.value);
 });

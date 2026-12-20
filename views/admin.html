@@ -108,9 +108,14 @@
               <label>Lema <input data-f="lema" maxlength="120" placeholder="Frase bajo el nombre"></label>
             </div>
             <div>
-              <label>Logo <input data-f="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label>
-              <p class="admin-help">PNG, JPEG, SVG o WebP de menos de 280 KB.</p>
-              <p><img data-logo-preview class="logo-preview" alt="" hidden> <button type="button" class="monitor-secondary" data-logo-remove hidden>Quitar logo</button></p>
+              <label>Logo</label>
+              <div class="logo-picker">
+                <img data-logo-preview class="logo-preview" alt="" hidden>
+                <input data-f="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+                <button type="button" class="monitor-secondary" data-logo-btn>Elegir imagen</button>
+                <button type="button" class="monitor-secondary" data-logo-remove hidden>Quitar</button>
+              </div>
+              <p class="admin-help">PNG, JPEG, SVG o WebP de menos de 280 KB. Si es otra marca, sale con “Powered by Asilo Digital”.</p>
             </div>
           </div>
           <h4>Patrocinadores</h4>

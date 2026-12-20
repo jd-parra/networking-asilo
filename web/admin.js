@@ -80,13 +80,30 @@ function fillCard(card, evento) {
   const [next, label] = NEXT[evento.status] ?? ["live", "Publicar"];
   const statusBtn = q("[data-status-btn]");
   statusBtn.textContent = label;
+  const editBtn = q("[data-toggle-edit]");
+  editBtn.setAttribute("aria-expanded", "false");
   statusBtn.onclick = async () => {
+    statusBtn.disabled = true;
+    statusBtn.setAttribute("aria-busy", "true");
     try {
       await api({ accion: "actualizar-evento", slug: evento.slug, estado: next });
       load();
-    } catch (error) { q("[data-error]").textContent = error.message; editor.hidden = false; }
+    } catch (error) {
+      statusBtn.disabled = false;
+      statusBtn.removeAttribute("aria-busy");
+      q("[data-error]").textContent = error.message;
+      editor.hidden = false;
+      editBtn.setAttribute("aria-expanded", "true");
+    }
   };
-  q("[data-toggle-edit]").onclick = () => { editor.hidden = !editor.hidden; };
+  editBtn.onclick = () => {
+    editor.hidden = !editor.hidden;
+    editBtn.setAttribute("aria-expanded", String(!editor.hidden));
+    if (!editor.hidden) editor.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
+    });
+  };
 
   editor.querySelector('[data-f="nombre"]').value = evento.name;
   editor.querySelector('[data-f="fecha"]').value = evento.date ?? "";
@@ -101,11 +118,20 @@ function fillCard(card, evento) {
   };
   showLogo();
   logoRemove.onclick = () => { draft.logo = null; showLogo(); };
-  editor.querySelector('[data-f="logo"]').onchange = async e => {
+  const logoInput = editor.querySelector('[data-f="logo"]');
+  const logoBtn = editor.querySelector("[data-logo-btn]");
+  logoBtn.onclick = () => logoInput.click();
+  logoInput.onchange = async e => {
+    logoBtn.disabled = true;
+    logoBtn.setAttribute("aria-busy", "true");
+    logoBtn.textContent = "Subiendo…";
     try {
       const id = await upload(evento.slug, "logo", e.target.files[0]);
       if (id) { draft.logo = id; showLogo(); }
     } catch (error) { q("[data-error]").textContent = error.message; }
+    logoBtn.disabled = false;
+    logoBtn.removeAttribute("aria-busy");
+    logoBtn.textContent = "Elegir imagen";
     e.target.value = "";
   };
 
@@ -153,6 +179,7 @@ function fillCard(card, evento) {
     error.textContent = saved.textContent = "";
     const submit = editor.querySelector('[type="submit"]');
     submit.disabled = true;
+    submit.setAttribute("aria-busy", "true");
     try {
       const brandingPatch = {
         color: editor.querySelector('[data-f="color"]').value,
@@ -179,6 +206,7 @@ function fillCard(card, evento) {
       error.textContent = e2.message;
     } finally {
       submit.disabled = false;
+      submit.removeAttribute("aria-busy");
     }
   };
 }

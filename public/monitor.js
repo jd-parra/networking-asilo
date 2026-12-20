@@ -1,5 +1,7 @@
 ﻿"use strict";
 
+window.asiloListo = true;
+
 const byId = id => document.getElementById(id);
 const control = Boolean(byId("reset"));
 const feedback = byId("feedback");

@@ -8,6 +8,14 @@
   <title>Asilo Digital · Participar</title>
   <link rel="stylesheet" href="/estilos.css">
   <link rel="stylesheet" href="/monitor.css">
+  <script>
+    setTimeout(function () {
+      if (!window.asiloListo) {
+        var f = document.getElementById("feedback");
+        if (f) f.textContent = "Tu navegador no pudo abrir el gafete. Ábrelo en Chrome o Safari actualizado.";
+      }
+    }, 8000);
+  </script>
   <script src="/marca.js" defer></script>
   <script src="/monitor.js" defer></script>
 </head>

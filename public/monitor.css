@@ -570,8 +570,9 @@
 .cuenta { display:grid; gap:8px; padding:12px; margin:0 0 6px; border:1px dashed #b9cbe6; border-radius:10px; background:#f4f8ff; }
 .cuenta-note, .cuenta-status { color:var(--muted); font-size:12px; margin:0; line-height:1.4; }
 .cuenta [data-google] { min-height:44px; }
-.phone-row { display:grid; grid-template-columns:max-content 1fr; gap:10px; align-items:end; }
+.phone-row { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(110px,1fr); gap:10px; align-items:end; }
 .phone-row > div { display:grid; gap:6px; min-width:0; }
+.phone-row select { width:100%; }
 .back-link { color:var(--link); font-size:14px; font-weight:700; text-decoration:none; }
 .back-link:hover { text-decoration:underline; }
 .stat-list { list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:14px; color:var(--muted); }

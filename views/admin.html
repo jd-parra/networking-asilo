@@ -123,7 +123,14 @@
           <div class="admin-fields sponsor-add">
             <div><label>Nombre <input data-s="nombre" maxlength="60"></label></div>
             <div><label>Enlace <input data-s="url" placeholder="https://"></label></div>
-            <div><label>Imagen <input data-s="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label></div>
+            <div>
+              <label>Imagen</label>
+              <div class="logo-picker">
+                <input data-s="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+                <button type="button" class="monitor-secondary file-pick">Elegir</button>
+                <span class="file-name"></span>
+              </div>
+            </div>
             <label class="admin-check"><input data-s="estrella" type="checkbox"> Estrella</label>
             <button type="button" class="monitor-secondary" data-add="patrocinadores">Agregar</button>
           </div>
@@ -132,7 +139,14 @@
           <div class="admin-fields sponsor-add">
             <div><label>Nombre <input data-a="nombre" maxlength="60"></label></div>
             <div><label>Enlace <input data-a="url" placeholder="https://"></label></div>
-            <div><label>Imagen <input data-a="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp"></label></div>
+            <div>
+              <label>Imagen</label>
+              <div class="logo-picker">
+                <input data-a="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+                <button type="button" class="monitor-secondary file-pick">Elegir</button>
+                <span class="file-name"></span>
+              </div>
+            </div>
             <button type="button" class="monitor-secondary" data-add="aliados">Agregar</button>
           </div>
           <h4>Dinámicas</h4>

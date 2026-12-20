@@ -623,6 +623,8 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px 
 .logo-picker { display:flex; gap:10px; align-items:center; }
 .logo-picker .logo-preview { width:auto; height:44px; border:1px solid #dce5f2; border-radius:8px; background:#fff; padding:4px; }
 button[aria-busy="true"] { opacity:.8; cursor:default; }
+.file-name { font-size:13px; color:var(--muted); max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.file-pick { min-height:40px; padding:8px 14px; font-size:14px; }
 .broadcast-panel .partner-logo, .qr-poster .partner-logo {
   border-radius:.6em; background:white; padding:.55em 1.1em; width:12em;
 }

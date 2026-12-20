@@ -134,6 +134,13 @@ function fillCard(card, evento) {
     logoBtn.textContent = "Elegir imagen";
     e.target.value = "";
   };
+  for (const input of editor.querySelectorAll('input[type="file"]:not([data-f="logo"])')) {
+    const picker = input.closest(".logo-picker");
+    const btn = picker.querySelector(".file-pick");
+    const name = picker.querySelector(".file-name");
+    btn.onclick = () => input.click();
+    input.onchange = () => { name.textContent = input.files[0]?.name ?? ""; };
+  }
 
   draft.patrocinadores ??= [];
   draft.aliados ??= [];
@@ -164,6 +171,8 @@ function fillCard(card, evento) {
       for (const el of form.querySelectorAll(`[data-${prefix}]`)) {
         if (el.type === "checkbox") el.checked = false; else el.value = "";
       }
+      const picked = form.querySelector(`[data-${prefix}="imagen"]`).closest(".logo-picker");
+      picked.querySelector(".file-name").textContent = "";
     } catch (e2) { error.textContent = e2.message; }
   }
 

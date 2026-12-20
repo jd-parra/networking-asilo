@@ -1,5 +1,24 @@
 "use strict";
 
+// Polyfills mínimos para navegadores viejos (Chrome 63+, iOS < 15.4).
+if (!Element.prototype.replaceChildren) {
+  Element.prototype.replaceChildren = function () {
+    while (this.firstChild) this.removeChild(this.firstChild);
+    for (var i = 0; i < arguments.length; i++) this.append(arguments[i]);
+  };
+}
+if (window.AbortSignal && !AbortSignal.timeout) {
+  AbortSignal.timeout = function (ms) {
+    var c = new AbortController();
+    setTimeout(function () { c.abort(); }, ms);
+    return c.signal;
+  };
+}
+if (window.HTMLDialogElement && !HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
+}
+
 // Aplica el branding del evento: nombre, color, lema y patrocinadores.
 window.asiloMarca = (() => {
   function darker(hex) {

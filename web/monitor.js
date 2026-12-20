@@ -515,7 +515,7 @@ async function submit(body) {
     });
     const result = await response.json();
     if (badgeForm && result.error) {
-      if (Object.hasOwn(formFields, result.campo)) {
+      if (Object.prototype.hasOwnProperty.call(formFields, result.campo)) {
         setFieldError(result.campo, result.error);
         byId(formFields[result.campo][0]).focus();
       } else byId("form-error").textContent = result.error;

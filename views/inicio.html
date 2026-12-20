@@ -15,34 +15,58 @@
     <h1 class="inicio-title">Eventos</h1>
     <p id="inicio-status" role="status">Cargando…</p>
     <ul id="eventos" class="event-list"></ul>
+    <h2 class="inicio-sub" id="pasados-title" hidden>Eventos anteriores</h2>
+    <ul id="pasados" class="event-list past-list"></ul>
   </main>
   <script>
     "use strict";
     const list = document.getElementById("eventos");
+    const pastList = document.getElementById("pasados");
+    const pastTitle = document.getElementById("pasados-title");
     const status = document.getElementById("inicio-status");
-    fetch("/api/eventos").then(r => r.json()).then(({eventos}) => {
-      status.textContent = eventos.length ? "" : "No hay eventos activos ahora mismo.";
-      for (const evento of eventos) {
-        const li = document.createElement("li");
-        const a = document.createElement("a");
-        a.href = "/e/" + evento.slug + "/registro";
-        const nombre = document.createElement("strong");
-        nombre.textContent = evento.name;
-        a.append(nombre);
-        if (evento.date) {
-          const fecha = document.createElement("span");
-          fecha.textContent = new Date(evento.date + "T12:00:00")
-            .toLocaleDateString("es", { day:"numeric", month:"long", year:"numeric" });
-          a.append(fecha);
-        }
-        if (evento.branding?.lema) {
-          const lema = document.createElement("p");
-          lema.textContent = evento.branding.lema;
-          a.append(lema);
-        }
-        li.append(a);
-        list.append(li);
+    function item(evento, estado) {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = "/e/" + evento.slug + "/registro";
+      const chip = document.createElement("div");
+      chip.className = "event-date";
+      const d = evento.date ? new Date(evento.date + "T12:00:00") : null;
+      const dia = document.createElement("strong");
+      dia.textContent = d ? String(d.getDate()) : "—";
+      const mes = document.createElement("span");
+      mes.textContent = d ? d.toLocaleDateString("es", { month:"short" }).replace(".","") : "";
+      chip.append(dia, mes);
+      const info = document.createElement("div");
+      info.className = "event-info";
+      const nombre = document.createElement("strong");
+      nombre.textContent = evento.name;
+      info.append(nombre);
+      if (evento.branding?.lema) {
+        const lema = document.createElement("p");
+        lema.textContent = evento.branding.lema;
+        info.append(lema);
       }
+      const metricas = document.createElement("p");
+      metricas.className = "event-metrics";
+      const partes = [];
+      if (d) partes.push(d.toLocaleDateString("es", { day:"numeric", month:"long", year:"numeric" }));
+      partes.push(evento.registrados + (evento.registrados === 1 ? " asistente" : " asistentes"));
+      partes.push(evento.conexiones + (evento.conexiones === 1 ? " conexión" : " conexiones"));
+      metricas.textContent = partes.join(" · ");
+      info.append(metricas);
+      const estado = document.createElement("span");
+      estado.className = "event-state " + estado;
+      estado.textContent = estado === "live" ? "En vivo" : "Cerrado";
+      a.append(chip, info, estado);
+      li.append(a);
+      return li;
+    }
+    fetch("/api/eventos").then(r => r.json()).then(({enVivo = [], pasados = []}) => {
+      status.textContent = enVivo.length ? "" :
+        pasados.length ? "No hay eventos activos ahora mismo." : "No hay eventos todavía.";
+      for (const evento of enVivo) list.append(item(evento, "live"));
+      pastTitle.hidden = !pasados.length;
+      for (const evento of pasados) pastList.append(item(evento, "closed"));
     }).catch(() => { status.textContent = "No se pudo cargar la lista. Recarga la página."; });
   </script>
 </body>

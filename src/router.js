@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode/lib/core/qrcode.js";
 import { Invalid } from "./event.js";
 import { verifyGoogle, linkGoogle } from "./auth.js";
@@ -36,18 +36,31 @@ const LEGACY = { "/registro":"registro", "/participar.html":"registro", "/tv":"t
   "/ranking":"ranking", "/ranking-vertical":"ranking-vertical", "/en-vivo.html":"en-vivo",
   "/monitor.html":"control", "/pantalla.html":"tv" };
 
-function isAdmin(request, env) {
-  const expected = "Basic " + btoa("admin:" + env.ADMIN_PASSWORD);
-  const actual = request.headers.get("Authorization") ?? "";
-  const bytes = new TextEncoder();
-  return /^[ -~]+$/.test(actual) && actual.length === expected.length &&
-    timingSafeEqual(bytes.encode(expected), bytes.encode(actual));
+function adminToken(env) {
+  return createHmac("sha256", env.ADMIN_PASSWORD).update("asilo-admin").digest("hex");
 }
 
-function adminGate() {
-  return new Response("Acceso del organizador", {status:401, headers:{
-    ...headers, "WWW-Authenticate":'Basic realm="Asilo Digital", charset="UTF-8"'
-  }});
+function isAdmin(request, env) {
+  const bytes = new TextEncoder();
+  const expected = "Basic " + btoa("admin:" + env.ADMIN_PASSWORD);
+  const actual = request.headers.get("Authorization") ?? "";
+  if (/^[ -~]+$/.test(actual) && actual.length === expected.length &&
+    timingSafeEqual(bytes.encode(expected), bytes.encode(actual))) return true;
+  const token = request.headers.get("Cookie")
+    ?.match(/(?:^|; )__Host-admin=([0-9a-f]{64})(?:;|$)/)?.[1] ?? "";
+  const wanted = adminToken(env);
+  return token.length === wanted.length &&
+    timingSafeEqual(bytes.encode(wanted), bytes.encode(token));
+}
+
+// Pages get the styled login form; API calls get a JSON 401 (no WWW-Authenticate,
+// so the browser's native Basic-auth prompt never appears).
+function adminGate(env) {
+  return servePage(env, "login.html", false);
+}
+
+function adminApiGate() {
+  return fail(401, "Inicia sesión en /control.");
 }
 
 async function currentEvent(env) {
@@ -84,13 +97,32 @@ export async function route(request, env) {
     return Response.redirect(url.origin + target, 302);
   }
 
+  // Admin login: posts the organizer password, gets an admin cookie back.
+  if (path === "/api/admin/login") {
+    if (request.method !== "POST") return fail(405, "Método no permitido.");
+    if (request.headers.get("Origin") !== url.origin) return fail(403, "Origen inválido.");
+    if (!request.headers.get("Content-Type")?.startsWith("application/json") ||
+      !/^[1-9]\d{0,4}$/.test(request.headers.get("Content-Length")) ||
+      Number(request.headers.get("Content-Length")) > 1024) return fail(400, "Solicitud inválida.");
+    const body = await request.json().catch(() => null);
+    const clave = typeof body?.clave === "string" ? body.clave : "";
+    const bytes = new TextEncoder();
+    const ok = clave.length === env.ADMIN_PASSWORD.length &&
+      timingSafeEqual(bytes.encode(env.ADMIN_PASSWORD), bytes.encode(clave));
+    if (!ok) return fail(403, "Contraseña incorrecta.");
+    const res = json({ ok: true });
+    res.headers.append("Set-Cookie", "__Host-admin=" + adminToken(env) +
+      "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000");
+    return res;
+  }
+
   // Global admin dashboard and API.
   if (path === "/control" || path === "/admin.html") {
-    if (!isAdmin(request, env)) return adminGate();
+    if (!isAdmin(request, env)) return adminGate(env);
     return servePage(env, "admin.html");
   }
   if (path === "/api/control") {
-    if (!isAdmin(request, env)) return adminGate();
+    if (!isAdmin(request, env)) return adminApiGate();
     if (request.method === "GET") {
       return env.query(async query => json({ eventos: await listEvents(query) }));
     }
@@ -119,11 +151,21 @@ export async function route(request, env) {
     }
   }
 
-  // Public event list for the landing page.
+  // Public event list for the landing page: live events plus closed ones with their stats.
   if (path === "/api/eventos") {
     if (request.method !== "GET") return fail(405, "Método no permitido.");
-    return env.query(async query => json({ eventos: await query(
-      "SELECT slug, name, date, branding FROM events WHERE status='live' ORDER BY date DESC NULLS LAST") }));
+    return env.query(async query => {
+      const rows = await query(
+        `SELECT e.slug, e.name, e.date, e.branding, e.status,
+          (SELECT count(*)::int FROM registrations r WHERE r.event=e.id) AS registrados,
+          (SELECT count(*)::int FROM links l WHERE l.event=e.id AND l.confirmed IS NOT NULL) AS conexiones
+         FROM events e WHERE e.status IN ('live','closed')
+         ORDER BY e.date DESC NULLS LAST, e.id DESC`);
+      return json({
+        enVivo: rows.filter(r => r.status === "live"),
+        pasados: rows.filter(r => r.status === "closed")
+      });
+    });
   }
 
   if (path === "/api/auth/google") {
@@ -173,7 +215,7 @@ export async function route(request, env) {
     const [, slug, action] = apiMatch;
     if (!EVENT_API.has(action)) return fail(404, "Página no encontrada.");
     const adminPath = ADMIN_EVENT_API.has(action);
-    if (adminPath && !isAdmin(request, env)) return adminGate();
+    if (adminPath && !isAdmin(request, env)) return adminApiGate();
     const post = action === "control" || action === "participar";
     if (request.method !== (post ? "POST" : "GET")) return fail(405, "Método no permitido.");
     if (post && request.headers.get("Origin") !== url.origin) return fail(403, "Origen inválido.");
@@ -203,7 +245,7 @@ export async function route(request, env) {
     const view = EVENT_PAGES[resource];
     if (!view) return fail(404, "Página no encontrada.");
     const adminPage = ADMIN_PAGES.has(resource);
-    if (adminPage && !isAdmin(request, env)) return adminGate();
+    if (adminPage && !isAdmin(request, env)) return adminGate(env);
     if (!adminPage) {
       const [event] = await env.query(q => q("SELECT status FROM events WHERE slug=$1", slug));
       if (!event || event.status === "draft") return fail(404, "Este evento no existe.");

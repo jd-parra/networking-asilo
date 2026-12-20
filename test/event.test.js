@@ -51,10 +51,20 @@ async function setup(t) {
 test("operator routes and cross-origin writes are restricted", async t=>{
   const {send,evento} = await setup(t);
   const slug = await evento();
-  for (const url of ["/api/e/"+slug+"/estado","/e/"+slug+"/control","/e/"+slug+"/tv","/control"]) {
-    assert.equal((await send(url)).status,401);
+  assert.equal((await send("/api/e/"+slug+"/estado")).status,401);
+  for (const url of ["/e/"+slug+"/control","/e/"+slug+"/tv","/control"]) {
+    assert.equal((await send(url)).status,200); // login page, not a Basic-auth challenge
     assert.equal((await send(url,"",undefined,true)).status,200);
   }
+  // Login form: wrong password -> 403, right password -> admin cookie that opens pages and APIs.
+  const login = (clave) => send("/api/admin/login","",{clave});
+  assert.equal((await login("malisima")).status,403);
+  const good = await login(password);
+  assert.equal(good.status,200);
+  const adminCookie = good.headers.get("Set-Cookie").split(";")[0];
+  assert.equal((await send("/control",adminCookie)).status,200);
+  assert.equal((await send("/api/e/"+slug+"/estado",adminCookie)).status,200);
+
   const reset = {accion:"reiniciar"};
   assert.equal((await send("/api/e/"+slug+"/control","",reset)).status,401);
   assert.equal((await send("/api/e/"+slug+"/control","",reset,true,"https://other.example")).status,403);

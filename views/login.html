@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <title>Asilo Digital · Acceso del organizador</title>
+  <link rel="stylesheet" href="/estilos.css">
+  <link rel="stylesheet" href="/monitor.css">
+</head>
+<body class="studio join-page">
+  <main class="monitor-card join-card">
+    <div class="studio-name"><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
+    <form id="login" novalidate>
+      <h1>Acceso del organizador</h1>
+      <label for="clave">Contraseña</label>
+      <input id="clave" type="password" autocomplete="current-password" required autofocus>
+      <p class="field-error" id="login-error" role="alert"></p>
+      <button class="monitor-primary" id="entrar" type="submit">Entrar</button>
+    </form>
+  </main>
+  <script>
+    "use strict";
+    const form = document.getElementById("login");
+    const error = document.getElementById("login-error");
+    const button = document.getElementById("entrar");
+    form.addEventListener("submit", async ev => {
+      ev.preventDefault();
+      error.textContent = "";
+      button.disabled = true;
+      try {
+        const res = await fetch("/api/admin/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ clave: document.getElementById("clave").value })
+        });
+        if (!res.ok) {
+          const body = await res.json().catch(() => null);
+          throw new Error(body?.error || "No se pudo verificar.");
+        }
+        location.reload();
+      } catch (e) {
+        error.textContent = e.message;
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

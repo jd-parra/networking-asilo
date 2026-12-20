@@ -514,14 +514,28 @@
 
 /* Multi-evento: landing, panel admin, Google y estadísticas */
 .inicio-title { font-size:28px; letter-spacing:-.05em; margin:6px 0 2px; }
+.inicio-sub { font-size:15px; font-weight:800; letter-spacing:-.02em; margin:18px 0 0; color:var(--ink,#16233f); }
 .event-list { list-style:none; margin:14px 0 0; padding:0; display:grid; gap:10px; }
 .event-list a {
-  display:grid; gap:2px; padding:16px; border:1px solid #c5d5e9; border-radius:10px;
-  background:#fff; text-decoration:none;
+  display:flex; gap:14px; align-items:center; padding:14px 16px;
+  border:1px solid #e3eaf5; border-radius:14px; background:#fff;
+  text-decoration:none; color:inherit;
+  transition:border-color .15s ease, box-shadow .15s ease;
 }
-.event-list a:hover { border-color:var(--blue); }
+.event-list a:hover { border-color:var(--blue); box-shadow:0 2px 10px rgba(7,95,245,.08); }
 .event-list strong { font-size:17px; }
 .event-list span, .event-list p { color:var(--muted); font-size:14px; }
+.event-date { width:52px; flex:none; text-align:center; border-radius:10px; background:#eef3fb; padding:8px 4px; }
+.event-date strong { display:block; font-size:20px; line-height:1.1; color:var(--blue); }
+.event-date span { display:block; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+.event-info { min-width:0; flex:1; }
+.event-info strong { display:block; }
+.event-info p { margin:2px 0 0; }
+.event-metrics { color:var(--muted); font-size:13px; }
+.event-state { margin-left:auto; flex:none; font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:4px 10px; border-radius:99px; }
+.event-state.live { background:#e7f6ec; color:#1a7f3c; }
+.event-state.closed { background:#eef1f6; color:var(--muted); }
+.past-list a { opacity:.78; }
 .event-title { color:var(--muted); font-size:15px; margin-bottom:8px; }
 .event-lema { color:var(--muted); font-size:14px; margin-bottom:10px; }
 .cuenta { display:grid; gap:10px; padding:14px; margin:0 0 6px; border:1px dashed #b9cbe6; border-radius:10px; background:#f4f8ff; }

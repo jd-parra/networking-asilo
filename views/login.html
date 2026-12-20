@@ -53,6 +53,7 @@
       ev.preventDefault();
       error.textContent = "";
       button.disabled = true;
+      button.setAttribute("aria-busy", "true");
       button.textContent = "Entrando…";
       try {
         const res = await fetch("/api/admin/login", {
@@ -69,6 +70,7 @@
       } catch (e) {
         error.textContent = e.message;
         button.disabled = false;
+        button.removeAttribute("aria-busy");
         button.textContent = "Entrar";
       }
     });

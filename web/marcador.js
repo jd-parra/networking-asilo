@@ -123,6 +123,7 @@ function initBoard() {
 
   async function watchMonitor() {
     boardLabel.textContent = "Conectando…";
+    boardLabel.setAttribute("aria-busy", "true");
     lastPlay.textContent = "Esperando el primer registro.";
     let version = null;
     const slug = location.pathname.match(/^\/e\/([a-z0-9][a-z0-9-]*)/)?.[1] ?? "";
@@ -135,6 +136,7 @@ function initBoard() {
         if (state.evento) window.asiloMarca?.(state.evento);
         if (state.ranking) {
           boardLabel.textContent = "Conexiones en vivo";
+          boardLabel.removeAttribute("aria-busy");
           const snapshot = JSON.stringify(state.ranking);
           if (snapshot === version) return;
           if (version === null) {
@@ -162,6 +164,7 @@ function initBoard() {
         }
         if (version === null) participants.forEach(makeRow);
         boardLabel.textContent = "Simulación en vivo";
+        boardLabel.removeAttribute("aria-busy");
         if (state.version === version) return;
 
         for (const team of participants) team.count = state.fichas[team.id];
@@ -174,6 +177,7 @@ function initBoard() {
         renderBoard(changedTeam);
       } catch {
         boardLabel.textContent = "Reconectando…";
+        boardLabel.setAttribute("aria-busy", "true");
       } finally {
         setTimeout(poll, 1000);
       }

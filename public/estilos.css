@@ -213,6 +213,16 @@ a { color: inherit; }
 .sk-google { width: 100%; max-width: 320px; height: 40px; border-radius: 4px; margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
 
+/* Spinner for in-flight states, driven by aria-busy */
+@keyframes sk-spin { to { transform: rotate(360deg); } }
+@keyframes conn-pulse { 50% { opacity: .3; } }
+[aria-busy="true"]::before {
+  content:""; display:inline-block; width:.8em; height:.8em; margin-right:.42em;
+  border:2px solid currentColor; border-top-color:transparent; border-radius:50%;
+  animation:sk-spin .7s linear infinite; vertical-align:-.08em;
+}
+@media (prefers-reduced-motion: reduce) { [aria-busy="true"]::before { animation:none; } }
+
 .powered-by {
   display: block;
   font-size: 11px;

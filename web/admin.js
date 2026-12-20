@@ -189,6 +189,7 @@ async function load() {
     if (!response.ok) throw new Error();
     const { eventos } = await response.json();
     setConnection(true);
+    feedback.removeAttribute("aria-busy");
     feedback.textContent = eventos.length ? "" : "Crea tu primer evento arriba.";
     list.replaceChildren(...eventos.map(evento => {
       const card = template.content.firstElementChild.cloneNode(true);
@@ -197,6 +198,7 @@ async function load() {
     }));
   } catch {
     setConnection(false);
+    feedback.setAttribute("aria-busy", "true");
     feedback.textContent = "Reconectando…";
   }
 }

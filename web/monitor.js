@@ -424,7 +424,10 @@ async function refresh() {
     const state = await response.json();
     if (current !== revision) return;
     if (control) setConnection(true);
-    if (feedback.textContent === "Reconectando…" || feedback.textContent === "Conectando…") feedback.textContent = "";
+    if (feedback.textContent === "Reconectando…" || feedback.textContent === "Conectando…") {
+      feedback.textContent = "";
+      feedback.removeAttribute("aria-busy");
+    }
     const snapshot = JSON.stringify(state);
     if (snapshot === last) return;
     if (control) renderControl(state);
@@ -434,6 +437,7 @@ async function refresh() {
   } catch {
     if (current !== revision) return;
     if (control) setConnection(false);
+    feedback.setAttribute("aria-busy", "true");
     feedback.textContent = "Reconectando…";
   }
 }
@@ -518,6 +522,7 @@ async function submit(body) {
   const badgeForm = body.accion === "registro" || body.accion === "gafete";
   const missionAction = ["activar-mision","terminar-mision","aprobar-mision"].includes(body.accion);
   const status = badgeForm ? byId("form-error") : missionAction ? byId("mission-error") : feedback;
+  status.removeAttribute("aria-busy");
   if (badgeForm) byId("save").disabled = true;
   try {
     const response = await fetch(control ? API + "control" : API + "participar", {

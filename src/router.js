@@ -76,6 +76,7 @@ export async function route(request, env) {
   if (!env.ADMIN_PASSWORD || env.ADMIN_PASSWORD.length < 16) return fail(503, "Evento sin configurar.");
 
   if (path === "/") return servePage(env, "inicio.html");
+  if (path === "/privacidad") return servePage(env, "privacidad.html");
 
   if (LEGACY[path]) {
     const slug = await currentEvent(env);

@@ -87,7 +87,7 @@ function fillCard(card, evento) {
     statusBtn.setAttribute("aria-busy", "true");
     try {
       await api({ accion: "actualizar-evento", slug: evento.slug, estado: next });
-      load();
+      load(true);
     } catch (error) {
       statusBtn.disabled = false;
       statusBtn.removeAttribute("aria-busy");
@@ -101,6 +101,7 @@ function fillCard(card, evento) {
       block: "start",
       behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
     });
+    else if (pendingRefresh) load();
   };
 
   editor.querySelector('[data-f="nombre"]').value = evento.name;
@@ -208,7 +209,7 @@ function fillCard(card, evento) {
         branding: brandingPatch
       });
       saved.textContent = "Cambios guardados.";
-      load();
+      load(true);
     } catch (e2) {
       error.textContent = e2.message;
     } finally {
@@ -218,7 +219,10 @@ function fillCard(card, evento) {
   };
 }
 
-async function load() {
+let lastData = null;
+let pendingRefresh = false;
+
+async function load(force = false) {
   try {
     const response = await fetch("/api/control", { cache: "no-store" });
     if (!response.ok) throw new Error();
@@ -226,11 +230,27 @@ async function load() {
     setConnection(true);
     feedback.removeAttribute("aria-busy");
     feedback.textContent = eventos.length ? "" : "Crea tu primer evento arriba.";
+    const snapshot = JSON.stringify(eventos);
+    if (!force) {
+      if (snapshot === lastData) return;
+      if (list.querySelector("[data-body]:not([hidden])")) { pendingRefresh = true; return; }
+    }
+    const open = new Set([...list.querySelectorAll(".event-card")]
+      .filter(card => !card.querySelector("[data-body]").hidden)
+      .map(card => card.querySelector("[data-slug]").textContent));
+    lastData = snapshot;
+    pendingRefresh = false;
     list.replaceChildren(...eventos.map(evento => {
       const card = template.content.firstElementChild.cloneNode(true);
       fillCard(card, evento);
       return card;
     }));
+    for (const card of list.querySelectorAll(".event-card")) {
+      if (open.has(card.querySelector("[data-slug]").textContent)) {
+        card.querySelector("[data-body]").hidden = false;
+        card.querySelector("[data-toggle-edit]").setAttribute("aria-expanded", "true");
+      }
+    }
   } catch {
     setConnection(false);
     feedback.setAttribute("aria-busy", "true");
@@ -260,7 +280,7 @@ byId("event-form").onsubmit = async e => {
     });
     nameInput.value = slugInput.value = byId("event-date").value = "";
     slugTouched = false;
-    await load();
+    await load(true);
     const created = [...list.querySelectorAll(".event-card")]
       .find(card => card.querySelector("[data-slug]").textContent === "/e/" + slug);
     created?.querySelector("[data-toggle-edit]").click();

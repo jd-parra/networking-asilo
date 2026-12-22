@@ -21,9 +21,11 @@
 </head>
 <body class="studio join-page">
   <main class="monitor-card join-card">
-    <div class="studio-name" data-logo><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
-    <p class="event-title"><strong data-evento></strong> <span data-fecha></span></p>
-    <p class="event-lema" data-lema hidden></p>
+    <header class="event-header" data-event-header>
+      <div class="studio-name" data-logo><svg aria-hidden="true" width="42" height="42" viewBox="0 0 48 48" fill="none" stroke="#075ff5" stroke-width="6"><path d="M7 34 22 10 40 34H7" stroke-linejoin="round"/><circle cx="22" cy="10" r="6" fill="white"/><circle cx="40" cy="34" r="6" fill="white"/><circle cx="7" cy="34" r="7" stroke="white" stroke-width="2" fill="#102445"/></svg> Asilo Digital<span>.</span></div>
+      <p class="event-title"><strong data-evento></strong> <span data-fecha></span></p>
+      <p class="event-lema" data-lema hidden></p>
+    </header>
     <div id="badge-tabs" role="tablist" aria-label="Mi perfil" hidden>
       <button id="badge-tab" type="button" role="tab" aria-selected="true" aria-controls="profile">Mi gafete</button>
       <button id="contacts-tab" type="button" role="tab" aria-selected="false" aria-controls="directory" tabindex="-1">Contactos<span id="requests" aria-live="polite" hidden></span></button>
@@ -38,7 +40,7 @@
       <div class="sk-cuenta">
         <div class="sk sk-google"></div>
         <div class="sk sk-note"></div>
-        <div class="sk sk-note short"></div>
+        <p class="cuenta-or">o escribe tus datos</p>
       </div>
       <div class="sk sk-title"></div>
       <div class="sk sk-label"></div>
@@ -53,7 +55,8 @@
       <div class="cuenta" data-cuenta="editor" hidden>
         <p class="cuenta-status" role="status"></p>
         <div data-google></div>
-        <p class="cuenta-note">Tu perfil se reutiliza en próximos eventos. Sin cuenta también participas.</p>
+        <p class="cuenta-note">Rellena tus datos y los guarda para el próximo evento.</p>
+        <p class="cuenta-or">o escribe tus datos</p>
       </div>
       <form id="register" novalidate>
         <h1>Tu gafete</h1>

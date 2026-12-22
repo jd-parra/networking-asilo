@@ -90,10 +90,14 @@ window.asiloMarca = (() => {
         el.replaceChildren();
         const img = document.createElement("img");
         img.src = "/api/assets/" + branding.logo;
-        img.alt = evento.nombre;
+        img.alt = "";
         img.width = 42;
         img.height = 42;
-        el.append(img, document.createTextNode(" " + evento.nombre));
+        const name = document.createElement("b");
+        name.textContent = evento.nombre;
+        el.append(img, name);
+        // The name now sits next to the logo, so the header drops its second copy.
+        el.closest("[data-event-header]")?.classList.add("with-logo");
         const powered = document.createElement("small");
         powered.className = "powered-by";
         powered.setAttribute("data-powered", "");

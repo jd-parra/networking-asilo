@@ -82,8 +82,9 @@ function renderGoogle(state) {
   for (const el of document.querySelectorAll("[data-cuenta='editor']")) el.hidden = !show || Boolean(state.id);
   for (const el of document.querySelectorAll("[data-cuenta='perfil']")) el.hidden = !show || !state.id || Boolean(state.cuenta);
   for (const el of document.querySelectorAll(".cuenta-status")) {
-    el.textContent = state.cuenta ? "Cuenta de Google: " + (state.cuenta.email || state.cuenta.nombre) : "";
+    el.textContent = state.cuenta ? "Conectado con Google · " + (state.cuenta.email || state.cuenta.nombre) : "";
   }
+  document.querySelector("[data-cuenta='editor']")?.classList.toggle("connected", Boolean(state.cuenta));
   if (show) initGoogle(state.google);
   if (!state.id && state.cuenta && !prefilled) {
     prefilled = true;
@@ -119,7 +120,8 @@ function initGoogle(clientId) {
     google.accounts.id.initialize({ client_id: clientId, callback: onGoogle });
     for (const el of document.querySelectorAll("[data-google]")) {
       el.querySelector(".sk")?.remove();
-      google.accounts.id.renderButton(el, { theme:"outline", size:"large", text:"continue_with", locale:"es" });
+      google.accounts.id.renderButton(el, { theme:"outline", size:"large", text:"continue_with", locale:"es",
+        width:Math.min(400, el.clientWidth || 300) });
     }
   });
 }

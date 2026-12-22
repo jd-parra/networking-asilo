@@ -569,8 +569,27 @@
 .event-lema { color:var(--muted); font-size:14px; margin-bottom:10px; }
 #register h1 { font-size:24px; letter-spacing:-.045em; margin:2px 0 0; }
 #register .privacy-note { font-size:12px; }
-.cuenta { display:grid; gap:8px; padding:12px; margin:0 0 6px; border:1px dashed #b9cbe6; border-radius:10px; background:#f4f8ff; }
+.event-header { padding-bottom:14px; margin-bottom:0; border-bottom:1px solid #dce5f2; }
+.event-header > :last-child, .event-header .event-lema { margin-bottom:0; }
+.event-header.with-logo { display:grid; grid-template-columns:72px minmax(0,1fr); column-gap:14px; row-gap:3px; align-content:center; }
+.event-header.with-logo .studio-name { display:contents; }
+.event-header.with-logo img { width:72px; height:72px; object-fit:contain; border-radius:12px; grid-row:1 / span 4; align-self:center; }
+.event-header.with-logo > *, .event-header.with-logo b { grid-column:2; margin:0; }
+.event-header.with-logo b { font-size:20px; font-weight:850; line-height:1.15; letter-spacing:-.04em; overflow-wrap:anywhere; }
+.event-header.with-logo .event-title { order:1; font-size:14px; }
+.event-header.with-logo .event-title strong { display:none; }
+.event-header.with-logo .event-title [data-fecha]::before { content:none !important; }
+.event-header.with-logo .event-lema { order:2; font-size:13px; line-height:1.35; }
+.event-header.with-logo .powered-by { order:3; margin-top:2px; font-size:10px; }
+.cuenta { display:grid; gap:8px; margin:0 0 14px; }
+.cuenta-or { display:flex; align-items:center; gap:12px; margin:8px 0 0; color:var(--muted); font-size:12px; }
+.cuenta-or::before, .cuenta-or::after { content:""; flex:1; height:1px; background:#dce5f2; }
+#editor .cuenta-note { text-align:center; }
+.cuenta.connected { padding:10px 12px; margin-bottom:12px; border-radius:8px; background:#d7f4e9; }
+.cuenta.connected .cuenta-status { color:#08754e; font-size:13px; font-weight:650; overflow-wrap:anywhere; }
+.cuenta.connected > :not(.cuenta-status) { display:none; }
 .cuenta-note, .cuenta-status { color:var(--muted); font-size:12px; margin:0; line-height:1.4; }
+.cuenta-status:empty { display:none; }
 .cuenta [data-google] { min-height:44px; }
 .phone-row { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(110px,1fr); gap:10px; align-items:end; }
 .phone-row > div { display:grid; gap:6px; min-width:0; }

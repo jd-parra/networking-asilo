@@ -17,8 +17,10 @@ function setConnection(connected) {
 
 async function api(body) {
   const response = await fetch("/api/control", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body)
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    signal: AbortSignal.timeout(15000)
   });
+  if (response.status === 401) { location.reload(); return new Promise(() => {}); }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw Object.assign(new Error(result.error || "Error " + response.status), { campo: result.campo });
   return result;
@@ -224,7 +226,10 @@ let pendingRefresh = false;
 
 async function load(force = false) {
   try {
-    const response = await fetch("/api/control", { cache: "no-store" });
+    const response = await fetch("/api/control", {
+      cache: "no-store", signal: AbortSignal.timeout(12000)
+    });
+    if (response.status === 401) { location.reload(); return; }
     if (!response.ok) throw new Error();
     const { eventos } = await response.json();
     setConnection(true);
@@ -254,7 +259,16 @@ async function load(force = false) {
   } catch {
     setConnection(false);
     feedback.setAttribute("aria-busy", "true");
-    feedback.textContent = "Reconectando…";
+    feedback.textContent = "Reconectando… ";
+    if (!feedback.querySelector("button")) {
+      const retry = document.createElement("button");
+      retry.type = "button";
+      retry.className = "monitor-secondary";
+      retry.style.cssText = "min-height:30px;padding:2px 12px;font-size:13px;margin-left:6px";
+      retry.textContent = "Reintentar ahora";
+      retry.onclick = () => load(true);
+      feedback.append(retry);
+    }
   }
 }
 

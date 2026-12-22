@@ -66,7 +66,7 @@ export function validateBranding(data) {
 
 export async function listEvents(query) {
   return await query(`SELECT e.id, e.slug, e.name, e.date, e.status, e.branding,
-    e.luma_event AS luma, e.luma_status AS luma_estado,
+    e.luma_event AS luma, e.luma_status AS luma_estado, e.luma_calendar AS luma_calendario,
     (SELECT count(*) FROM registrations r WHERE r.event=e.id)::int AS registrados,
     (SELECT count(*) FROM links l WHERE l.event=e.id AND l.confirmed IS NOT NULL)::int AS conexiones,
     (SELECT count(*) FROM links l WHERE l.event=e.id AND l.confirmed IS NULL)::int AS pendientes,
@@ -92,7 +92,7 @@ export async function createEventRow(query, data) {
 }
 
 export async function updateEventRow(query, slug, data) {
-  const [event] = await query("SELECT id, branding FROM events WHERE slug=$1", slug);
+  const [event] = await query("SELECT id, branding, luma_key FROM events WHERE slug=$1", slug);
   if (!event) throw new Invalid("Este evento no existe.");
   if (data.nombre != null) {
     await query("UPDATE events SET name=$1 WHERE id=$2", text(data, "nombre", 80, true), event.id);
@@ -112,6 +112,7 @@ export async function updateEventRow(query, slug, data) {
     if (data.luma !== null && (typeof data.luma !== "string" || !LUMA_EVENT.test(data.luma))) {
       throw new Invalid("Elige un evento de Luma de la lista.", "luma");
     }
+    if (data.luma && !event.luma_key) throw new Invalid("Conecta primero la llave de Luma.", "luma");
     await query("UPDATE events SET luma_event=$1 WHERE id=$2", data.luma, event.id);
   }
   if (data.lumaEstado != null) {

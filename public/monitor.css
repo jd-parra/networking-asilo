@@ -728,3 +728,15 @@ strong.sponsor-card { display:grid !important; place-items:center; overflow:hidd
 #register #email-help { font-size:12px; line-height:1.4; }
 #luma-sync h3 { font-size:15px; margin:4px 0 6px; }
 .admin-fields select:disabled { opacity:.55; }
+.luma-connect { display:grid; grid-template-columns:minmax(0,340px) auto; gap:8px 10px; align-items:end; justify-content:start; }
+.luma-connect[hidden], .luma-linked[hidden] { display:none; }
+.luma-connect [data-field] { display:contents; }
+.luma-connect label { display:grid; gap:4px; }
+.luma-connect input { min-height:40px; padding:6px 10px; font:inherit; border:1px solid #adc1df; border-radius:7px; min-width:0; width:100%; }
+.luma-connect p { grid-column:1 / -1; }
+.luma-linked { display:grid; gap:12px; }
+.luma-calendar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:10px 12px; border-radius:8px; background:#d7f4e9; color:#08754e; font-size:14px; }
+.luma-calendar span { flex:1; min-width:180px; }
+.admin :is([data-luma-save], .luma-calendar button) { min-height:40px; padding:6px 14px; font-size:14px; font-weight:700; }
+.luma-connect .field-error { order:1; } .luma-connect .admin-help { order:2; }
+.luma-connect button { justify-self:start; }

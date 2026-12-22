@@ -59,6 +59,12 @@ export async function initialize(query) {
     await query("ALTER TABLE registrations ADD COLUMN email TEXT");
     await query("ALTER TABLE registrations ADD COLUMN luma TEXT");
   }
+  const [keyed] = await query(`SELECT 1 FROM information_schema.columns
+    WHERE table_schema=current_schema() AND table_name='events' AND column_name='luma_key'`);
+  if (!keyed) {
+    await query("ALTER TABLE events ADD COLUMN luma_key TEXT");
+    await query("ALTER TABLE events ADD COLUMN luma_calendar TEXT");
+  }
 }
 
 export function createEvent(transaction, extra = {}) {

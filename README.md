@@ -47,4 +47,4 @@ Revisa el consumo de Vercel y Supabase antes de una ronda grande. Cierra las pan
 
 ## Luma
 
-Con `LUMA_API_KEY` en Vercel, cada evento se puede vincular desde `/control` a un evento del calendario de Luma. El gafete pide entonces el correo y registra a la persona en Luma, sin enviarle correo y sin modificar a quien ya estaba inscrito. Si Luma falla, el gafete se crea igual y el envío queda pendiente en el control del evento. La API de Luma no permite marcar el check-in.
+Cada evento puede tener su propia llave de Luma. Se pega en `/control`, se guarda cifrada con `SECRETS_KEY` (variable de Vercel; si cambia, hay que volver a pegar las llaves) y permite vincularlo a un evento de ese calendario. El gafete pide entonces el correo y registra a la persona en Luma, sin enviarle correo y sin modificar a quien ya estaba inscrito. Si Luma falla, el gafete se crea igual y el envío queda pendiente en el control del evento. La API de Luma no permite marcar el check-in.

@@ -351,9 +351,13 @@ test("Google links a session to a reusable account", async t=>{
 test("badges of a linked event are registered in Luma", async t=>{
   const calls = [], known = { "ya@example.com":"approved", "lista@example.com":"waitlist" };
   let down = false;
-  const luma = createLuma("clave", async (url,init) => {
+  const luma = createLuma("secreto-de-prueba", async (url,init) => {
+    if (init.headers["x-luma-api-key"] === "luma_sk_mala123") return Response.json({},{status:401});
+    if (!down && url.includes("get-self")) return Response.json({calendar:{name:"Calendario"}});
+    if (!down && url.includes("calendars/events")) return Response.json({has_more:false,entries:[
+      {id:"evt-abc12345",name:"Meetup",start_at:"2026-12-22T18:00:00Z",timezone:"America/Caracas",access:"manage"}]});
     if (down) return new Response("{}",{status:500});
-    assert.equal(init.headers["x-luma-api-key"],"clave");
+    assert.equal(init.headers["x-luma-api-key"],"luma_sk_buena123");
     if (init.method === "GET") {
       const status = known[new URL(url).searchParams.get("id")];
       return status ? Response.json({approval_status:status}) : Response.json({},{status:404});
@@ -370,6 +374,13 @@ test("badges of a linked event are registered in Luma", async t=>{
 
   assert.equal((await registro("Libre")).status,200); // not linked yet: no email needed
   assert.equal(calls.length,0);
+  const conectar = (llave,slug="test") => send("/api/control","",{accion:"conectar-luma",slug,llave},true);
+  assert.equal((await control({luma:"evt-abc12345"})).status,409); // no key yet
+  assert.equal((await send("/api/control","",{accion:"conectar-luma",slug:"test",llave:"luma_sk_buena123"})).status,401);
+  const mala = await conectar("luma_sk_mala123");
+  assert.equal(mala.status,409);
+  assert.equal((await mala.json()).campo,"lumaLlave");
+  assert.equal((await conectar("luma_sk_buena123")).status,200);
   assert.equal((await control({luma:"otro"})).status,409);
   assert.equal((await control({luma:"evt-abc12345",lumaEstado:"pending_approval"})).status,200);
 
@@ -397,5 +408,20 @@ test("badges of a linked event are registered in Luma", async t=>{
   for (const [path,admin] of [["/api/eventos"],["/api/e/test/estado?registros=1&stats=1",true]]) {
     assert.doesNotMatch(await (await send(path,"",undefined,admin)).text(),/example\.com|evt-/);
   }
-  assert.equal((await send("/api/luma/eventos")).status,401);
+  assert.equal((await send("/api/luma/eventos?evento=test")).status,401);
+
+  // Every event has its own key: another event sees nothing of this calendar.
+  await evento("otro");
+  assert.equal((await send("/api/luma/eventos?evento=otro","",undefined,true)).status,409);
+  assert.equal((await (await send("/api/luma/eventos?evento=test","",undefined,true)).json()).eventos.length,1);
+  const panel = await (await send("/api/control","",undefined,true)).text();
+  assert.match(panel,/"luma_calendario":"Calendario"/);
+  assert.doesNotMatch(panel,/luma_sk|luma_key/);
+  const enlace = async () => JSON.parse(await (await send("/api/control","",undefined,true)).text())
+    .eventos.find(e=>e.slug==="test").luma;
+  await conectar("luma_sk_buena123"); // rotating the key keeps the link
+  assert.equal(await enlace(),"evt-abc12345");
+  assert.equal((await conectar(null)).status,200);
+  assert.equal(await enlace(),null);
+  assert.equal((await registro("Eva")).status,200); // disconnected: no email needed again
 });

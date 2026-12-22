@@ -247,18 +247,6 @@ function imagePicker(root, slug, onChange) {
   };
 }
 
-/* ---------- Luma ---------- */
-
-let lumaEvents; // Shared by every card; dropped after a failure so it can be retried.
-function loadLumaEvents() {
-  lumaEvents ??= fetch("/api/luma/eventos", { signal: AbortSignal.timeout(20000) }).then(async response => {
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error);
-    return result;
-  }).catch(error => { lumaEvents = null; throw error; });
-  return lumaEvents;
-}
-
 /* ---------- Color ---------- */
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -343,6 +331,7 @@ function createCard(initial) {
   const editor = q("[data-editor]"), body = q("[data-body]"), toggle = q("[data-toggle-edit]");
   const statusBtn = q("[data-status-btn]"), submit = q('[type="submit"]'), message = q("[data-message]");
   const field = name => editor.querySelector(`[data-f="${name}"]`);
+  let opened = false;
   let evento = null, source = "", dirty = false, edits = 0;
 
   function say(kind, text) {
@@ -443,16 +432,34 @@ function createCard(initial) {
     field("lumaEstado").disabled = !id;
   }
 
+  const LUMA_HELP = "El gafete pide el correo y registra a la persona en ese evento de Luma. " +
+    "Luma no le envía correo, y quien ya estaba inscrito no se modifica.";
+  const lumaKey = field("lumaLlave"), lumaSave = q("[data-luma-save]");
+  let calendar = null, changingKey = false, lumaTurn = 0;
+
+  function renderLuma() {
+    const next = evento.luma_calendario ?? null;
+    if (next !== calendar) {
+      calendar = next;
+      delete field("luma").dataset.ready;
+      if (opened) fillLuma();
+    }
+    q("[data-luma-calendar]").textContent = calendar ?? "";
+    q("[data-luma-linked]").hidden = !calendar;
+    q("[data-luma-connect]").hidden = Boolean(calendar) && !changingKey;
+  }
+
   async function fillLuma() {
     const select = field("luma"), note = q("[data-luma-note]");
-    if (select.dataset.ready) return;
+    if (!calendar || select.dataset.ready) return;
+    const turn = ++lumaTurn;
+    note.textContent = "Cargando los eventos de Luma…";
+    note.setAttribute("aria-busy", "true");
     try {
-      const { activo, eventos } = await loadLumaEvents();
-      if (!activo) {
-        select.disabled = field("lumaEstado").disabled = true;
-        note.textContent = "Falta configurar la llave de Luma en el servidor.";
-        return;
-      }
+      const response = await fetch("/api/luma/eventos?evento=" + slug, { signal: AbortSignal.timeout(20000) });
+      if (!response.ok) throw new Error();
+      const { eventos } = await response.json();
+      if (turn !== lumaTurn) return;
       const chosen = select.value;
       const format = date => new Date(date + "T12:00:00").toLocaleDateString("es", { day: "numeric", month: "short" });
       // Same-day events first: they are almost always the match.
@@ -462,10 +469,53 @@ function createCard(initial) {
         ...[...near, ...rest].map(item => new Option(item.nombre + " · " + format(item.fecha), item.id)));
       select.dataset.ready = "true";
       selectLuma(chosen);
+      note.textContent = LUMA_HELP;
     } catch {
-      note.textContent = "No se pudo cargar la lista de Luma. Cierra y abre el evento para reintentar.";
+      if (turn === lumaTurn) note.textContent = "No se pudo cargar la lista de Luma. Cierra y abre el evento para reintentar.";
+    }
+    if (turn === lumaTurn) note.removeAttribute("aria-busy");
+  }
+
+  // Takes effect at once: the key is checked with Luma before it is stored.
+  async function connectLuma(button, llave, busy) {
+    setBusy(button, busy);
+    try {
+      await api({ accion: "conectar-luma", slug, llave });
+      changingKey = false;
+      lumaKey.value = "";
+      fieldError(lumaKey, "");
+      if (!llave) selectLuma("");
+      delete field("luma").dataset.ready;
+      await load();
+      fillLuma();
+      return true;
+    } catch (error) {
+      if (llave) { fieldError(lumaKey, error.message); lumaKey.focus(); }
+      else say("error", error.message);
+      return false;
+    } finally {
+      setBusy(button);
     }
   }
+  function submitKey() {
+    if (lumaKey.value.trim()) return connectLuma(lumaSave, lumaKey.value.trim(), "Conectando…");
+    fieldError(lumaKey, "Pega la llave de Luma.");
+    lumaKey.focus();
+  }
+  lumaSave.onclick = submitKey;
+  lumaKey.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); if (!lumaSave.disabled) submitKey(); }
+  });
+  q("[data-luma-change]").onclick = () => {
+    changingKey = !changingKey;
+    renderLuma();
+    if (changingKey) lumaKey.focus();
+  };
+  q("[data-luma-remove]").onclick = e => {
+    if (confirm("¿Desconectar Luma de este evento? Los gafetes nuevos dejarán de registrarse allí.")) {
+      connectLuma(e.currentTarget, null, "Desconectando…");
+    }
+  };
   field("luma").addEventListener("change", () => { field("lumaEstado").disabled = !field("luma").value; });
 
   function fillEditor() {
@@ -498,11 +548,12 @@ function createCard(initial) {
     setText(q("[data-links]"), evento.conexiones);
     setText(q("[data-pending]"), evento.pendientes);
     if (!statusBtn.disabled) setText(statusBtn, (NEXT[evento.status] ?? NEXT.draft)[1]);
+    renderLuma();
     if (dirty) {
       if (field("estado").value === previous.status) field("estado").value = evento.status;
       return;
     }
-    const current = JSON.stringify([evento.name, evento.date, evento.status, evento.branding, evento.luma, evento.luma_estado]);
+    const current = JSON.stringify([evento.name, evento.date, evento.status, evento.branding, evento.luma, evento.luma_estado, evento.luma_calendario]);
     if (current !== source) fillEditor();
     source = current;
   }
@@ -511,7 +562,6 @@ function createCard(initial) {
   q("[data-tv]").href = "/e/" + slug + "/tv";
   q("[data-join]").href = "/e/" + slug + "/registro";
 
-  let opened = false;
   function open(show) {
     if (opened === show) return;
     opened = show;
@@ -546,7 +596,7 @@ function createCard(initial) {
   };
 
   clearOnInput(editor);
-  editor.addEventListener("input", e => { if (e.target.type !== "file") touch(); });
+  editor.addEventListener("input", e => { if (e.target.type !== "file" && e.target !== lumaKey) touch(); });
 
   function stop(target, text) {
     say("error", text);
@@ -576,6 +626,9 @@ function createCard(initial) {
         if (!entry.hasDraft()) continue;
         const invalid = await entry.commit();
         if (invalid) return stop(invalid, "Completa o vacía el formulario de " + entry.key + " para guardar.");
+      }
+      if (lumaKey.value.trim() && !(await submitKey())) {
+        return stop(lumaKey, "Revisa la llave de Luma o bórrala para guardar.");
       }
       const sent = edits;
       const branding = {

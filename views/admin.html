@@ -183,22 +183,36 @@
             </div>
           </section>
           <h4>Luma</h4>
-          <div class="admin-fields">
+          <div class="luma-connect" data-luma-connect>
             <div data-field>
-              <label>Evento en Luma
-                <select data-f="luma"><option value="">Sin vincular</option></select>
-              </label>
+              <label>Llave de Luma <input data-f="lumaLlave" type="password" maxlength="200" autocomplete="off" spellcheck="false" placeholder="luma_sk_…"></label>
             </div>
-            <div data-field>
-              <label>Quien cree su gafete entra a Luma como
-                <select data-f="lumaEstado">
-                  <option value="approved">Aprobado, aunque el cupo esté lleno</option>
-                  <option value="pending_approval">Pendiente de tu aprobación</option>
-                </select>
-              </label>
-            </div>
+            <button type="button" class="monitor-secondary" data-luma-save>Conectar</button>
+            <p class="admin-help">Opcional y solo para este evento. Se crea en <a href="https://luma.com/calendar/manage/api-keys" target="_blank" rel="noopener">Luma</a>; se guarda cifrada y no se vuelve a mostrar.</p>
           </div>
-          <p class="admin-help" data-luma-note role="status">Al vincularlo, el gafete pide el correo y registra a la persona en Luma. Luma no le envía correo, y quien ya estaba inscrito no se modifica.</p>
+          <div class="luma-linked" data-luma-linked hidden>
+            <div class="luma-calendar">
+              <span>Conectado a <strong data-luma-calendar></strong></span>
+              <button type="button" class="monitor-secondary" data-luma-change>Cambiar llave</button>
+              <button type="button" class="monitor-secondary" data-luma-remove>Desconectar</button>
+            </div>
+            <div class="admin-fields">
+              <div data-field>
+                <label>Evento en Luma
+                  <select data-f="luma"><option value="">Sin vincular</option></select>
+                </label>
+              </div>
+              <div data-field>
+                <label>Quien cree su gafete entra a Luma como
+                  <select data-f="lumaEstado">
+                    <option value="approved">Aprobado, aunque el cupo esté lleno</option>
+                    <option value="pending_approval">Pendiente de tu aprobación</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+            <p class="admin-help" data-luma-note role="status"></p>
+          </div>
           <h4>Dinámicas</h4>
           <div class="admin-checks">
             <label class="admin-check"><input data-d="ranking" type="checkbox"> Ranking y puntos</label>

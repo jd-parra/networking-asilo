@@ -23,7 +23,7 @@ const transaction = async (write, run) => (await connection()).begin(
   write ? "read write" : "isolation level repeatable read read only",
   sql => run(queryFor(sql)));
 
-const luma = process.env.LUMA_API_KEY ? createLuma(process.env.LUMA_API_KEY.trim()) : null;
+const luma = process.env.SECRETS_KEY ? createLuma(process.env.SECRETS_KEY) : null;
 const event = createEvent(transaction, { googleClientId:process.env.GOOGLE_CLIENT_ID, luma:Boolean(luma) });
 
 export default {

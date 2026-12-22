@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode/lib/core/qrcode.js";
 import { Invalid } from "./event.js";
 import { verifyGoogle, linkGoogle } from "./auth.js";
-import { syncLuma } from "./luma.js";
+import { connectLuma, syncLuma } from "./luma.js";
 import { listEvents, createEventRow, updateEventRow, saveAsset } from "./admin.js";
 
 const headers = { "Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer",
@@ -135,6 +135,10 @@ export async function route(request, env) {
     const body = await request.json().catch(() => null);
     if (!body || typeof body !== "object") return fail(400, "Solicitud inválida.");
     try {
+      if (body.accion === "conectar-luma") {
+        await connectLuma(env, body.slug, body.llave ?? null);
+        return json({ ok:true });
+      }
       return await env.write(async query => {
         switch (body.accion) {
           case "crear-evento": return json({ ok:true, slug:await createEventRow(query, body) });
@@ -152,13 +156,15 @@ export async function route(request, env) {
     }
   }
 
-  // Events of the organizer's Luma calendar, to link them from the panel.
+  // Events of the Luma calendar connected to one event, to link them from the panel.
   if (path === "/api/luma/eventos") {
     if (!isAdmin(request, env)) return adminApiGate();
     if (request.method !== "GET") return fail(405, "Método no permitido.");
-    if (!env.luma) return json({ activo:false, eventos:[] });
+    const [event] = await env.query(q =>
+      q("SELECT luma_key FROM events WHERE slug=$1", url.searchParams.get("evento") ?? ""));
+    if (!env.luma || !event?.luma_key) return fail(409, "Este evento no tiene una llave de Luma.");
     try {
-      return json({ activo:true, eventos:await env.luma.events() });
+      return json({ eventos:await env.luma.open(event.luma_key).events() });
     } catch (error) {
       console.error("Luma:", error.message);
       return fail(502, "Luma no respondió. Intenta de nuevo.");

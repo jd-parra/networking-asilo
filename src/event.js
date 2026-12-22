@@ -46,7 +46,7 @@ export class EventStore {
   }
 
   luma() {
-    return Boolean(this.extra.luma && this.event.luma_event);
+    return Boolean(this.extra.luma && this.event.luma_key && this.event.luma_event);
   }
 
   info() {

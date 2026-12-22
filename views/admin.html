@@ -21,18 +21,18 @@
 
     <section class="monitor-card" aria-labelledby="new-event-heading">
       <h2 id="new-event-heading">Crear evento</h2>
-      <form id="event-form" class="admin-form">
+      <form id="event-form" class="admin-form" novalidate>
         <div class="admin-fields">
-          <div>
+          <div data-field>
             <label for="event-name">Nombre del evento</label>
-            <input id="event-name" maxlength="80" required placeholder="Meetup Tech Mérida">
+            <input id="event-name" maxlength="80" placeholder="Meetup Tech Mérida">
           </div>
-          <div>
+          <div data-field>
             <label for="event-slug">Slug (URL)</label>
-            <input id="event-slug" maxlength="40" pattern="[a-z0-9][a-z0-9-]*" placeholder="meetup-tech-merida" aria-describedby="slug-help">
+            <input id="event-slug" maxlength="40" placeholder="meetup-tech-merida" aria-describedby="slug-help">
             <p id="slug-help" class="admin-help">Minúsculas, números y guiones. Queda en /e/tu-slug/registro.</p>
           </div>
-          <div>
+          <div data-field>
             <label for="event-date">Fecha</label>
             <input id="event-date" type="date">
           </div>
@@ -64,7 +64,7 @@
         <button type="button" class="event-card-head" data-toggle-edit aria-expanded="false">
           <span class="event-card-title">
             <strong data-name></strong>
-            <span class="event-meta"><span data-date></span><span data-slug></span></span>
+            <span class="event-meta"><span data-date></span><span data-slug></span><span class="unsaved" data-unsaved hidden>Sin guardar</span></span>
           </span>
           <span class="event-status" data-status></span>
           <span class="event-chevron" aria-hidden="true"></span>
@@ -81,16 +81,13 @@
           <a data-join class="monitor-secondary" target="_blank" rel="noopener">Registro</a>
           <button type="button" class="monitor-secondary" data-status-btn></button>
         </div>
-        <form class="event-editor" data-editor>
+        <p class="field-error" data-status-error role="alert"></p>
+        <form class="event-editor" data-editor novalidate>
           <h4>Datos del evento</h4>
           <div class="admin-fields">
-            <div>
-              <label>Nombre <input data-f="nombre" maxlength="80"></label>
-            </div>
-            <div>
-              <label>Fecha <input data-f="fecha" type="date"></label>
-            </div>
-            <div>
+            <div data-field><label>Nombre <input data-f="nombre" maxlength="80"></label></div>
+            <div data-field><label>Fecha <input data-f="fecha" type="date"></label></div>
+            <div data-field>
               <label>Estado
                 <select data-f="estado">
                   <option value="draft">Borrador (oculto)</option>
@@ -102,63 +99,99 @@
           </div>
           <h4>Branding</h4>
           <div class="admin-fields">
-            <div>
-              <label>Color principal <input data-f="color" type="color"></label>
-            </div>
-            <div>
-              <label>Lema <input data-f="lema" maxlength="120" placeholder="Frase bajo el nombre"></label>
-            </div>
-            <div>
-              <label>Logo</label>
-              <div class="logo-picker">
-                <img data-logo-preview class="logo-preview" alt="" hidden>
-                <input data-f="logo" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
-                <button type="button" class="monitor-secondary" data-logo-btn>Elegir imagen</button>
-                <button type="button" class="monitor-secondary" data-logo-remove hidden>Quitar</button>
+            <div data-field class="color-picker" data-color-picker>
+              <span class="picker-label">Color principal</span>
+              <div class="color-row">
+                <input type="color" aria-label="Abrir selector de color">
+                <input data-f="color" class="color-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Código del color principal">
+                <span class="color-sample" data-sample aria-hidden="true">Botón</span>
               </div>
-              <p class="admin-help">PNG, JPEG, SVG o WebP de menos de 280 KB. Si es otra marca, sale con “Powered by Asilo Digital”.</p>
-            </div>
-          </div>
-          <h4>Patrocinadores</h4>
-          <ul class="sponsor-list" data-sponsors></ul>
-          <div class="admin-fields sponsor-add">
-            <div><label>Nombre <input data-s="nombre" maxlength="60"></label></div>
-            <div><label>Enlace <input data-s="url" placeholder="https://"></label></div>
-            <div>
-              <label>Imagen</label>
-              <div class="logo-picker">
-                <input data-s="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
-                <button type="button" class="monitor-secondary file-pick">Elegir</button>
-                <span class="file-name"></span>
+              <div class="color-presets">
+                <button type="button" data-color="#075ff5" aria-label="Azul" title="Azul" aria-pressed="false"></button>
+                <button type="button" data-color="#6845b8" aria-label="Morado" title="Morado" aria-pressed="false"></button>
+                <button type="button" data-color="#c22f6b" aria-label="Rosa" title="Rosa" aria-pressed="false"></button>
+                <button type="button" data-color="#c44923" aria-label="Naranja" title="Naranja" aria-pressed="false"></button>
+                <button type="button" data-color="#08754e" aria-label="Verde" title="Verde" aria-pressed="false"></button>
+                <button type="button" data-color="#007a77" aria-label="Turquesa" title="Turquesa" aria-pressed="false"></button>
+                <button type="button" data-color="#102445" aria-label="Marino" title="Marino" aria-pressed="false"></button>
               </div>
+              <p class="field-hint" data-contrast hidden>Color muy claro: el texto blanco se leerá mal encima.</p>
             </div>
-            <label class="admin-check"><input data-s="estrella" type="checkbox"> Estrella</label>
-            <button type="button" class="monitor-secondary" data-add="patrocinadores">Agregar</button>
+            <div data-field><label>Lema <input data-f="lema" maxlength="120" placeholder="Frase bajo el nombre"></label></div>
           </div>
-          <h4>Aliados (powered by)</h4>
-          <ul class="sponsor-list" data-allies></ul>
-          <div class="admin-fields sponsor-add">
-            <div><label>Nombre <input data-a="nombre" maxlength="60"></label></div>
-            <div><label>Enlace <input data-a="url" placeholder="https://"></label></div>
-            <div>
-              <label>Imagen</label>
-              <div class="logo-picker">
-                <input data-a="imagen" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
-                <button type="button" class="monitor-secondary file-pick">Elegir</button>
-                <span class="file-name"></span>
+          <div class="logo-field">
+            <span class="picker-label">Logo</span>
+            <div class="image-picker" data-picker="logo">
+                <div class="picker-frame"><img data-preview alt="" hidden><svg data-empty aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg></div>
+                <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+                <div class="picker-body">
+                  <div class="picker-actions">
+                    <button type="button" class="monitor-secondary" data-pick>Elegir imagen</button>
+                    <button type="button" class="monitor-secondary" data-clear hidden>Quitar</button>
+                  </div>
+                  <p class="admin-help">Arrástrala aquí o elígela. PNG, JPEG, SVG o WebP, hasta 15 MB.</p>
+                  <p class="picker-note" data-note role="status"></p>
+                </div>
               </div>
-            </div>
-            <button type="button" class="monitor-secondary" data-add="aliados">Agregar</button>
+            <p class="admin-help">Con logo propio sale “Powered by Asilo Digital”.</p>
           </div>
+          <section class="sponsor-group" data-list="patrocinadores">
+            <h4>Patrocinadores</h4>
+            <ul class="sponsor-list" data-rows></ul>
+            <div class="sponsor-add">
+              <div class="admin-fields">
+                <div data-field><label>Nombre <input data-new="nombre" maxlength="60" autocomplete="off"></label></div>
+                <div data-field><label>Enlace <input data-new="url" maxlength="200" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="empresa.com"></label></div>
+              </div>
+              <div class="image-picker" data-picker="sponsor">
+                <div class="picker-frame"><img data-preview alt="" hidden><svg data-empty aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg></div>
+                <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+                <div class="picker-body">
+                  <div class="picker-actions">
+                    <button type="button" class="monitor-secondary" data-pick>Elegir imagen</button>
+                    <button type="button" class="monitor-secondary" data-clear hidden>Quitar</button>
+                  </div>
+                  <p class="admin-help">Arrástrala aquí o elígela. PNG, JPEG, SVG o WebP, hasta 15 MB.</p>
+                  <p class="picker-note" data-note role="status"></p>
+                </div>
+              </div>
+              <label class="admin-check"><input data-new="estrella" type="checkbox"> Patrocinador estrella</label>
+              <button type="button" class="monitor-secondary" data-add>Agregar a la lista</button>
+            </div>
+          </section>
+          <section class="sponsor-group" data-list="aliados">
+            <h4>Aliados (powered by)</h4>
+            <ul class="sponsor-list" data-rows></ul>
+            <div class="sponsor-add">
+              <div class="admin-fields">
+                <div data-field><label>Nombre <input data-new="nombre" maxlength="60" autocomplete="off"></label></div>
+                <div data-field><label>Enlace <input data-new="url" maxlength="200" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="empresa.com"></label></div>
+              </div>
+              <div class="image-picker" data-picker="aliado">
+                <div class="picker-frame"><img data-preview alt="" hidden><svg data-empty aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m4 18 5-5 3 3 4-4 4 4"/></svg></div>
+                <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden>
+                <div class="picker-body">
+                  <div class="picker-actions">
+                    <button type="button" class="monitor-secondary" data-pick>Elegir imagen</button>
+                    <button type="button" class="monitor-secondary" data-clear hidden>Quitar</button>
+                  </div>
+                  <p class="admin-help">Arrástrala aquí o elígela. PNG, JPEG, SVG o WebP, hasta 15 MB.</p>
+                  <p class="picker-note" data-note role="status"></p>
+                </div>
+              </div>
+              <button type="button" class="monitor-secondary" data-add>Agregar a la lista</button>
+            </div>
+          </section>
           <h4>Dinámicas</h4>
           <div class="admin-checks">
             <label class="admin-check"><input data-d="ranking" type="checkbox"> Ranking y puntos</label>
             <label class="admin-check"><input data-d="misiones" type="checkbox"> Misiones</label>
             <label class="admin-check"><input data-d="whatsapp" type="checkbox"> Campo WhatsApp</label>
           </div>
-          <p class="field-error" data-error role="alert"></p>
-          <p class="admin-help" data-saved role="status"></p>
-          <button type="submit" class="monitor-primary">Guardar cambios</button>
+          <div class="save-bar">
+            <p data-message role="status"></p>
+            <button type="submit" class="monitor-primary">Guardar cambios</button>
+          </div>
         </form>
         </div>
       </li>

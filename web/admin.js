@@ -4,39 +4,96 @@ const byId = id => document.getElementById(id);
 const feedback = byId("feedback");
 const list = byId("events");
 const template = byId("event-card");
-const MAX_IMAGE = 280 * 1024;
+const MAX_IMAGE = 280000; // Same limit as saveAsset on the server.
+const MAX_SOURCE = 15e6; // Heavier files can freeze a phone while scaling them.
+const MAX_LIST = 8;
 const MIMES = new Set(["image/png", "image/jpeg", "image/svg+xml", "image/webp"]);
-let online = false;
+const STATUS = { draft: "Borrador", live: "En vivo", closed: "Cerrado" };
+const NEXT = { draft: ["live", "Publicar"], live: ["closed", "Cerrar"], closed: ["live", "Reabrir"] };
+const DYNAMICS = ["ranking", "misiones", "whatsapp"];
+
+const cards = new Map(); // slug -> { el, refresh, isDirty }
+const anyDirty = () => [...cards.values()].some(card => card.isDirty());
+let mutations = 0; // Bumped around every write so stale reads can be discarded.
 
 function setConnection(connected) {
-  online = connected;
   const label = document.querySelector("[data-connection]");
   label.textContent = connected ? "En línea" : "Sin conexión";
   label.classList.toggle("connected", connected);
 }
 
 async function api(body) {
-  const response = await fetch("/api/control", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
-    signal: AbortSignal.timeout(15000)
-  });
-  if (response.status === 401) { location.reload(); return new Promise(() => {}); }
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(new Error(result.error || "Error " + response.status), { campo: result.campo });
-  return result;
+  mutations++;
+  try {
+    const response = await fetch("/api/control", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+      signal: AbortSignal.timeout(20000)
+    }).catch(() => { throw new Error("No hay conexión con el servidor. Intenta de nuevo."); });
+    if (response.status === 401) {
+      throw new Error("Tu sesión expiró. Abre /control en otra pestaña, inicia sesión y vuelve a intentarlo aquí.");
+    }
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw Object.assign(new Error(result.error || "El servidor falló (" + response.status + "). Intenta de nuevo."),
+        { campo: result.campo });
+    }
+    return result;
+  } finally {
+    mutations++;
+  }
 }
 
-async function upload(slug, kind, file) {
-  if (!file) return null;
-  if (!MIMES.has(file.type)) throw new Error("Usa una imagen PNG, JPEG, SVG o WebP.");
-  if (file.size > MAX_IMAGE) throw new Error("La imagen debe pesar menos de 280 KB.");
-  const data = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1]);
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+
+function animate(el, frames, duration = 220) {
+  if (calm.matches || !el.animate) return Promise.resolve();
+  const run = el.animate(frames, { duration, easing: "ease-out" });
+  return new Promise(resolve => { run.onfinish = run.oncancel = resolve; });
+}
+
+// Writes only when the value changed, with a soft fade so the change is noticed.
+function setText(el, value) {
+  const text = String(value ?? "");
+  if (el.textContent === text) return;
+  const first = el.dataset.filled !== "true";
+  el.dataset.filled = "true";
+  el.textContent = text;
+  if (!first) animate(el, [{ opacity: .15 }, { opacity: 1 }], 320);
+}
+
+function setBusy(button, text) {
+  if (text) {
+    button.style.minWidth = button.offsetWidth + "px"; // Avoids a jump when the label changes.
+    button.dataset.idle = button.textContent;
+    button.textContent = text;
+    button.setAttribute("aria-busy", "true");
+  } else {
+    button.textContent = button.dataset.idle;
+    button.removeAttribute("aria-busy");
+    button.style.minWidth = "";
+  }
+  button.disabled = Boolean(text);
+}
+
+// Shows the error right under its field; typing in the field clears it.
+function fieldError(input, message) {
+  const box = input.closest("[data-field]");
+  let note = box.querySelector(".field-error");
+  if (!note) {
+    note = document.createElement("p");
+    note.className = "field-error";
+    note.setAttribute("role", "alert");
+    box.append(note);
+  }
+  note.textContent = message;
+  if (message) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+function clearOnInput(form) {
+  form.addEventListener("input", e => {
+    if (e.target.hasAttribute("aria-invalid")) fieldError(e.target, "");
   });
-  return (await api({ accion: "subir-asset", slug, kind, mime: file.type, data })).id;
 }
 
 function slugify(text) {
@@ -44,268 +101,552 @@ function slugify(text) {
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
 }
 
-const STATUS = { draft: "Borrador", live: "En vivo", closed: "Cerrado" };
-const NEXT = { draft: ["live", "Publicar"], live: ["closed", "Cerrar"], closed: ["live", "Reabrir"] };
-
-function sponsorRows(ul, items) {
-  ul.replaceChildren(...items.map((item, index) => {
-    const li = document.createElement("li");
-    const label = document.createElement("span");
-    label.textContent = item.nombre + (item.estrella ? " · estrella" : "");
-    const remove = document.createElement("button");
-    remove.type = "button";
-    remove.className = "monitor-secondary";
-    remove.textContent = "Quitar";
-    remove.onclick = () => { items.splice(index, 1); sponsorRows(ul, items); };
-    li.append(label, remove);
-    return li;
-  }));
+// Accepts "acme.com" and "http://acme.com"; returns null when it is not a link.
+function normalizeUrl(text) {
+  const value = text.trim().replace(/^http:\/\//i, "https://");
+  try {
+    const url = new URL(/^[a-z][a-z0-9+.-]*:/i.test(value) ? value : "https://" + value);
+    return url.protocol === "https:" && url.hostname.includes(".") && url.href.length <= 200 ? url.href : null;
+  } catch { return null; }
 }
 
-function fillCard(card, evento) {
-  const q = sel => card.querySelector(sel);
-  const branding = evento.branding ?? {};
-  const draft = structuredClone(branding);
-  q("[data-name]").textContent = evento.name;
-  q("[data-slug]").textContent = "/e/" + evento.slug;
-  q("[data-date]").textContent = evento.date ? new Date(evento.date + "T12:00:00")
-    .toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" }) + " · " : "";
-  q("[data-status]").textContent = STATUS[evento.status] ?? evento.status;
-  q("[data-status]").dataset.status = evento.status;
-  q("[data-registered]").textContent = evento.registrados;
-  q("[data-links]").textContent = evento.conexiones;
-  q("[data-pending]").textContent = evento.pendientes;
-  q("[data-monitor]").href = "/e/" + evento.slug + "/control";
-  q("[data-tv]").href = "/e/" + evento.slug + "/tv";
-  q("[data-join]").href = "/e/" + evento.slug + "/registro";
-  const editor = q("[data-editor]");
-  const [next, label] = NEXT[evento.status] ?? ["live", "Publicar"];
-  const statusBtn = q("[data-status-btn]");
-  statusBtn.textContent = label;
-  const editBtn = q("[data-toggle-edit]");
-  const body = q("[data-body]");
-  statusBtn.onclick = async () => {
-    statusBtn.disabled = true;
-    statusBtn.setAttribute("aria-busy", "true");
-    try {
-      await api({ accion: "actualizar-evento", slug: evento.slug, estado: next });
-      load(true);
-    } catch (error) {
-      statusBtn.disabled = false;
-      statusBtn.removeAttribute("aria-busy");
-      q("[data-error]").textContent = error.message;
-    }
-  };
-  editBtn.onclick = () => {
-    body.hidden = !body.hidden;
-    editBtn.setAttribute("aria-expanded", String(!body.hidden));
-    if (!body.hidden) editBtn.scrollIntoView({
-      block: "start",
-      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
-    });
-    else if (pendingRefresh) load();
-  };
+/* ---------- Images ---------- */
 
-  editor.querySelector('[data-f="nombre"]').value = evento.name;
-  editor.querySelector('[data-f="fecha"]').value = evento.date ?? "";
-  editor.querySelector('[data-f="estado"]').value = evento.status;
-  editor.querySelector('[data-f="color"]').value = /^#[0-9a-f]{6}$/i.test(branding.color) ? branding.color : "#075ff5";
-  editor.querySelector('[data-f="lema"]').value = branding.lema ?? "";
-  const logoPreview = editor.querySelector("[data-logo-preview]");
-  const logoRemove = editor.querySelector("[data-logo-remove]");
-  const showLogo = () => {
-    logoPreview.hidden = logoRemove.hidden = !Number.isSafeInteger(draft.logo);
-    logoPreview.src = Number.isSafeInteger(draft.logo) ? "/api/assets/" + draft.logo : "";
-  };
-  showLogo();
-  logoRemove.onclick = () => { draft.logo = null; showLogo(); };
-  const logoInput = editor.querySelector('[data-f="logo"]');
-  const logoBtn = editor.querySelector("[data-logo-btn]");
-  logoBtn.onclick = () => logoInput.click();
-  logoInput.onchange = async e => {
-    logoBtn.disabled = true;
-    logoBtn.setAttribute("aria-busy", "true");
-    logoBtn.textContent = "Subiendo…";
-    try {
-      const id = await upload(evento.slug, "logo", e.target.files[0]);
-      if (id) { draft.logo = id; showLogo(); }
-    } catch (error) { q("[data-error]").textContent = error.message; }
-    logoBtn.disabled = false;
-    logoBtn.removeAttribute("aria-busy");
-    logoBtn.textContent = "Elegir imagen";
-    e.target.value = "";
-  };
-  for (const input of editor.querySelectorAll('input[type="file"]:not([data-f="logo"])')) {
-    const picker = input.closest(".logo-picker");
-    const btn = picker.querySelector(".file-pick");
-    const name = picker.querySelector(".file-name");
-    btn.onclick = () => input.click();
-    input.onchange = () => { name.textContent = input.files[0]?.name ?? ""; };
+function weight(bytes) {
+  return bytes < 1e6 ? Math.max(1, Math.round(bytes / 1000)) + " KB"
+    : (bytes / 1e6).toFixed(1).replace(".", ",") + " MB";
+}
+
+function imageProblem(file) {
+  if (!file.size) return "El archivo está vacío.";
+  if (!MIMES.has(file.type)) return "Formato no admitido. Usa PNG, JPEG, SVG o WebP.";
+  if (file.size > MAX_SOURCE) return "Pesa " + weight(file.size) + " y el máximo es " + weight(MAX_SOURCE) + ".";
+  return "";
+}
+
+// Large images are scaled down in the browser instead of being rejected.
+async function fitImage(file) {
+  if (file.type === "image/svg+xml" && file.size <= MAX_IMAGE) return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("La imagen está dañada o no se puede leer."));
+      el.src = url;
+    });
+    if (file.size <= MAX_IMAGE) return file;
+    const width = img.naturalWidth || 800, height = img.naturalHeight || 800;
+    for (const side of [1200, 900, 600, 400, 250]) {
+      const scale = Math.min(1, side / Math.max(width, height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(width * scale));
+      canvas.height = Math.max(1, Math.round(height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      // Browsers without a WebP encoder fall back to PNG, which keeps transparency too.
+      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/webp", .88));
+      if (blob && blob.size <= MAX_IMAGE) return blob;
+    }
+    throw new Error("No se pudo reducir a menos de " + weight(MAX_IMAGE) + ". Prueba con otra imagen.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function upload(slug, kind, image) {
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onerror = () => reject(new Error("No se pudo leer la imagen."));
+    reader.readAsDataURL(image);
+  });
+  return (await api({ accion: "subir-asset", slug, kind, mime: image.type, data })).id;
+}
+
+// One picker for logo, sponsors and allies: preview, upload, replace, remove.
+function imagePicker(root, slug, onChange) {
+  const input = root.querySelector('input[type="file"]');
+  const preview = root.querySelector("[data-preview]");
+  const pick = root.querySelector("[data-pick]");
+  const clear = root.querySelector("[data-clear]");
+  const note = root.querySelector("[data-note]");
+  let id = null, turn = 0, pending = Promise.resolve();
+
+  function show(state, text = "") {
+    root.dataset.state = state;
+    note.textContent = text;
+    const src = id ? "/api/assets/" + id : "";
+    if (state !== "uploading") {
+      if (!src) preview.removeAttribute("src");
+      else if (preview.getAttribute("src") !== src) preview.src = src;
+      preview.hidden = !id;
+      clear.hidden = !id && state !== "error";
+      clear.textContent = state === "error" ? "Descartar" : "Quitar";
+    }
+    root.dataset.preview = String(!preview.hidden);
+    pick.textContent = state === "uploading" ? "Subiendo…" : id ? "Cambiar" : "Elegir imagen";
+    pick.disabled = state === "uploading";
+    if (state === "uploading") pick.setAttribute("aria-busy", "true");
+    else pick.removeAttribute("aria-busy");
   }
 
-  draft.patrocinadores ??= [];
-  draft.aliados ??= [];
-  const sponsors = q("[data-sponsors]"), allies = q("[data-allies]");
-  sponsorRows(sponsors, draft.patrocinadores);
-  sponsorRows(allies, draft.aliados);
+  async function start(file) {
+    const mine = ++turn;
+    const local = URL.createObjectURL(file);
+    const problem = imageProblem(file);
+    if (problem) {
+      URL.revokeObjectURL(local);
+      return show("error", file.name + ": " + problem);
+    }
+    preview.src = local;
+    preview.hidden = clear.hidden = false;
+    show("uploading", file.name + " · " + weight(file.size));
+    animate(preview, [{ opacity: 0, transform: "scale(.94)" }, { opacity: .5, transform: "none" }]);
+    try {
+      const image = await fitImage(file);
+      const uploaded = await upload(slug, root.dataset.picker, image);
+      if (mine !== turn) return;
+      id = uploaded;
+      show("ready", image === file ? "Lista · " + weight(file.size)
+        : "Lista · reducida de " + weight(file.size) + " a " + weight(image.size));
+      onChange();
+    } catch (error) {
+      if (mine === turn) show("error", error.message);
+    } finally {
+      URL.revokeObjectURL(local);
+    }
+  }
 
-  editor.querySelector('[data-add="patrocinadores"]').onclick = () => addSponsor(editor, "s");
-  editor.querySelector('[data-add="aliados"]').onclick = () => addSponsor(editor, "a");
+  pick.onclick = () => input.click();
+  clear.onclick = () => {
+    turn++;
+    // Discarding a failed upload keeps the image that was there before.
+    if (root.dataset.state !== "error") { id = null; onChange(); }
+    show(id ? "saved" : "empty");
+  };
+  input.onchange = () => {
+    const file = input.files[0];
+    input.value = "";
+    if (file) pending = start(file);
+  };
+  const hover = on => root.classList.toggle("dropping", on);
+  root.addEventListener("dragover", e => { e.preventDefault(); hover(true); });
+  root.addEventListener("dragleave", e => { if (!root.contains(e.relatedTarget)) hover(false); });
+  root.addEventListener("drop", e => {
+    e.preventDefault();
+    hover(false);
+    const file = e.dataTransfer.files[0];
+    if (file && !pick.disabled) pending = start(file);
+  });
+  show("empty");
+  return {
+    get id() { return id; },
+    get state() { return root.dataset.state; },
+    settled: () => pending,
+    set(value) { turn++; id = Number.isSafeInteger(value) ? value : null; show(id ? "saved" : "empty"); }
+  };
+}
 
-  async function addSponsor(form, prefix) {
-    const nombre = form.querySelector(`[data-${prefix}="nombre"]`).value.trim();
-    const url = form.querySelector(`[data-${prefix}="url"]`).value.trim();
-    const imagen = form.querySelector(`[data-${prefix}="imagen"]`).files[0];
-    const error = form.querySelector("[data-error]");
-    if (!nombre || !/^https:\/\//.test(url)) {
-      error.textContent = "El patrocinador necesita nombre y enlace https://.";
+/* ---------- Color ---------- */
+
+const HEX = /^#[0-9a-f]{6}$/i;
+
+function luminance(hex) {
+  const [red, green, blue] = [1, 3, 5].map(at => {
+    const value = parseInt(hex.slice(at, at + 2), 16) / 255;
+    return value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4;
+  });
+  return .2126 * red + .7152 * green + .0722 * blue;
+}
+
+// Swatch, hex code and presets stay in sync; the hex input holds the value.
+function colorPicker(root, onChange) {
+  const swatch = root.querySelector('input[type="color"]');
+  const hex = root.querySelector('[data-f="color"]');
+  const sample = root.querySelector("[data-sample]");
+  const warning = root.querySelector("[data-contrast]");
+  const presets = [...root.querySelectorAll("[data-color]")];
+
+  function paint() {
+    let value = hex.value.trim();
+    if (/^[0-9a-f]{6}$/i.test(value)) value = "#" + value;
+    if (!HEX.test(value)) return false;
+    value = value.toLowerCase();
+    swatch.value = value;
+    sample.style.background = value;
+    warning.hidden = 1.05 / (luminance(value) + .05) >= 3;
+    for (const preset of presets) preset.setAttribute("aria-pressed", String(preset.dataset.color === value));
+    return value;
+  }
+  function choose(value) {
+    hex.value = value;
+    fieldError(hex, "");
+    paint();
+  }
+  swatch.addEventListener("input", () => choose(swatch.value));
+  hex.addEventListener("input", paint);
+  hex.addEventListener("change", () => {
+    const value = paint();
+    if (value) hex.value = value;
+    else fieldError(hex, "Usa un código como #075ff5.");
+  });
+  for (const preset of presets) {
+    preset.style.background = preset.dataset.color;
+    preset.onclick = () => { choose(preset.dataset.color); onChange(); };
+  }
+  return { set: choose, read: paint, input: hex };
+}
+
+/* ---------- Event cards ---------- */
+
+function sponsorRow(item, onRemove) {
+  const li = document.createElement("li");
+  if (item.imagen) {
+    const img = document.createElement("img");
+    img.src = "/api/assets/" + item.imagen;
+    img.alt = "";
+    li.append(img);
+  }
+  const info = document.createElement("span");
+  info.className = "sponsor-info";
+  const name = document.createElement("strong");
+  name.textContent = item.nombre + (item.estrella ? " ★" : "");
+  const url = document.createElement("small");
+  url.textContent = item.url.replace(/^https:\/\/|\/$/g, "");
+  info.append(name, url);
+  const remove = document.createElement("button");
+  remove.type = "button";
+  remove.className = "monitor-secondary";
+  remove.textContent = "Quitar";
+  remove.setAttribute("aria-label", "Quitar " + item.nombre);
+  remove.onclick = onRemove;
+  li.append(info, remove);
+  return li;
+}
+
+function createCard(initial) {
+  const el = template.content.firstElementChild.cloneNode(true);
+  const q = sel => el.querySelector(sel);
+  const slug = initial.slug;
+  const editor = q("[data-editor]"), body = q("[data-body]"), toggle = q("[data-toggle-edit]");
+  const statusBtn = q("[data-status-btn]"), submit = q('[type="submit"]'), message = q("[data-message]");
+  const field = name => editor.querySelector(`[data-f="${name}"]`);
+  let evento = null, source = "", dirty = false, edits = 0;
+
+  function say(kind, text) {
+    message.dataset.kind = kind;
+    message.textContent = text;
+  }
+  function touch() {
+    edits++;
+    dirty = true;
+    q("[data-unsaved]").hidden = false;
+    say("dirty", "Tienes cambios sin guardar.");
+  }
+  function clean() {
+    dirty = false;
+    q("[data-unsaved]").hidden = true;
+  }
+
+  const color = colorPicker(q("[data-color-picker]"), touch);
+  const logo = imagePicker(q('[data-picker="logo"]'), slug, touch);
+  const lists = [
+    sponsorList("patrocinadores", q('[data-list="patrocinadores"]')),
+    sponsorList("aliados", q('[data-list="aliados"]'))
+  ];
+
+  function sponsorList(key, root) {
+    const rows = root.querySelector("[data-rows]");
+    const name = root.querySelector('[data-new="nombre"]');
+    const url = root.querySelector('[data-new="url"]');
+    const star = root.querySelector('[data-new="estrella"]');
+    const add = root.querySelector("[data-add]");
+    const picker = imagePicker(root.querySelector("[data-picker]"), slug, touch);
+    let items = [];
+
+    function row(item) {
+      const li = sponsorRow(item, async () => {
+        if (!items.includes(item)) return;
+        items = items.filter(other => other !== item);
+        touch();
+        await animate(li, [{ opacity: 1 }, { opacity: 0, transform: "translateX(12px)" }], 160);
+        li.remove();
+      });
+      return li;
+    }
+
+    // Moves the half-written entry into the list. Returns the field to fix, if any.
+    async function commit() {
+      await picker.settled();
+      const link = normalizeUrl(url.value);
+      fieldError(name, name.value.trim() ? "" : "Escribe el nombre.");
+      fieldError(url, link ? "" : "Escribe un enlace válido, como https://empresa.com.");
+      if (items.length >= MAX_LIST) fieldError(name, "Máximo " + MAX_LIST + ". Quita uno para agregar otro.");
+      const invalid = root.querySelector('[aria-invalid="true"]');
+      if (invalid) return invalid;
+      if (picker.state === "error") return root.querySelector("[data-pick]");
+      const item = { nombre: name.value.trim(), url: link };
+      if (picker.id) item.imagen = picker.id;
+      if (star) item.estrella = star.checked;
+      items = [...items, item];
+      name.value = url.value = "";
+      if (star) star.checked = false;
+      picker.set(null);
+      const li = row(item);
+      rows.append(li);
+      animate(li, [{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }]);
+      touch();
+      return null;
+    }
+
+    add.onclick = async () => {
+      setBusy(add, "Agregando…");
+      const invalid = await commit();
+      setBusy(add);
+      (invalid ?? name).focus();
+    };
+    for (const input of [name, url]) input.addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); if (!add.disabled) add.click(); }
+    });
+    return {
+      key, commit,
+      get items() { return items; },
+      set(value) {
+        const next = value ?? [];
+        if (JSON.stringify(next) === JSON.stringify(items)) return;
+        items = [...next];
+        rows.replaceChildren(...items.map(row));
+      },
+      hasDraft: () => Boolean(name.value.trim() || url.value.trim() || picker.id ||
+        ["uploading", "error"].includes(picker.state))
+    };
+  }
+
+  function fillEditor() {
+    const branding = evento.branding ?? {};
+    field("nombre").value = evento.name;
+    field("fecha").value = evento.date ?? "";
+    field("estado").value = evento.status;
+    color.set(HEX.test(branding.color) ? branding.color.toLowerCase() : "#075ff5");
+    field("lema").value = branding.lema ?? "";
+    logo.set(branding.logo);
+    for (const entry of lists) entry.set(branding[entry.key]);
+    for (const key of DYNAMICS) {
+      editor.querySelector(`[data-d="${key}"]`).checked = branding.dinamicas?.[key] ?? true;
+    }
+  }
+
+  // Updates the card in place, never touching a form that has unsaved changes.
+  function refresh(next) {
+    const previous = evento;
+    evento = next;
+    setText(q("[data-name]"), evento.name);
+    setText(q("[data-slug]"), "/e/" + slug);
+    setText(q("[data-date]"), evento.date ? new Date(evento.date + "T12:00:00")
+      .toLocaleDateString("es", { day: "numeric", month: "long", year: "numeric" }) + " · " : "");
+    setText(q("[data-status]"), STATUS[evento.status] ?? evento.status);
+    q("[data-status]").dataset.status = evento.status;
+    setText(q("[data-registered]"), evento.registrados);
+    setText(q("[data-links]"), evento.conexiones);
+    setText(q("[data-pending]"), evento.pendientes);
+    if (!statusBtn.disabled) setText(statusBtn, (NEXT[evento.status] ?? NEXT.draft)[1]);
+    if (dirty) {
+      if (field("estado").value === previous.status) field("estado").value = evento.status;
       return;
     }
-    try {
-      error.textContent = "";
-      const item = { nombre, url };
-      const id = await upload(evento.slug, prefix === "s" ? "sponsor" : "aliado", imagen);
-      if (id) item.imagen = id;
-      if (prefix === "s") item.estrella = form.querySelector('[data-s="estrella"]').checked;
-      (prefix === "s" ? draft.patrocinadores : draft.aliados).push(item);
-      sponsorRows(prefix === "s" ? sponsors : allies, prefix === "s" ? draft.patrocinadores : draft.aliados);
-      for (const el of form.querySelectorAll(`[data-${prefix}]`)) {
-        if (el.type === "checkbox") el.checked = false; else el.value = "";
-      }
-      const picked = form.querySelector(`[data-${prefix}="imagen"]`).closest(".logo-picker");
-      picked.querySelector(".file-name").textContent = "";
-    } catch (e2) { error.textContent = e2.message; }
+    const current = JSON.stringify([evento.name, evento.date, evento.status, evento.branding]);
+    if (current !== source) fillEditor();
+    source = current;
   }
 
-  const dinamicas = { ranking: true, misiones: true, whatsapp: true, ...(branding.dinamicas ?? {}) };
-  for (const key of ["ranking", "misiones", "whatsapp"]) {
-    editor.querySelector(`[data-d="${key}"]`).checked = dinamicas[key];
+  q("[data-monitor]").href = "/e/" + slug + "/control";
+  q("[data-tv]").href = "/e/" + slug + "/tv";
+  q("[data-join]").href = "/e/" + slug + "/registro";
+
+  let opened = false;
+  function open(show) {
+    if (opened === show) return;
+    opened = show;
+    toggle.setAttribute("aria-expanded", String(show));
+    body.hidden = false;
+    const height = body.offsetHeight + "px";
+    const folded = { height: "0px", opacity: 0, overflow: "hidden" };
+    const full = { height, opacity: 1, overflow: "hidden" };
+    animate(body, show ? [folded, full] : [full, folded]).then(() => { body.hidden = !opened; });
+    if (show) toggle.scrollIntoView({
+      block: "start",
+      behavior: calm.matches ? "auto" : "smooth"
+    });
+  }
+  toggle.onclick = () => open(!opened);
+
+  statusBtn.onclick = async () => {
+    const [estado] = NEXT[evento.status] ?? NEXT.draft;
+    const error = q("[data-status-error]");
+    error.textContent = "";
+    setBusy(statusBtn, "Cambiando…");
+    try {
+      await api({ accion: "actualizar-evento", slug, estado });
+      setBusy(statusBtn);
+      refresh({ ...evento, status: estado });
+      load();
+    } catch (e) {
+      setBusy(statusBtn);
+      error.textContent = e.message;
+    }
+  };
+
+  clearOnInput(editor);
+  editor.addEventListener("input", e => { if (e.target.type !== "file") touch(); });
+
+  function stop(target, text) {
+    say("error", text);
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: "center" });
   }
 
   editor.onsubmit = async e => {
     e.preventDefault();
-    const error = editor.querySelector("[data-error]");
-    const saved = editor.querySelector("[data-saved]");
-    error.textContent = saved.textContent = "";
-    const submit = editor.querySelector('[type="submit"]');
-    submit.disabled = true;
-    submit.setAttribute("aria-busy", "true");
+    if (submit.disabled) return;
+    setBusy(submit, "Guardando…");
+    say("", "");
     try {
-      const brandingPatch = {
-        color: editor.querySelector('[data-f="color"]').value,
-        lema: editor.querySelector('[data-f="lema"]').value || null,
-        logo: "logo" in draft ? draft.logo : null,
-        patrocinadores: draft.patrocinadores,
-        aliados: draft.aliados,
-        dinamicas: {
-          ranking: editor.querySelector('[data-d="ranking"]').checked,
-          misiones: editor.querySelector('[data-d="misiones"]').checked,
-          whatsapp: editor.querySelector('[data-d="whatsapp"]').checked
-        }
+      if (!field("nombre").value.trim()) {
+        fieldError(field("nombre"), "El evento necesita un nombre.");
+        return stop(field("nombre"), "Falta el nombre del evento.");
+      }
+      if (!color.read()) {
+        fieldError(color.input, "Usa un código como #075ff5.");
+        return stop(color.input, "Revisa el color principal.");
+      }
+      await logo.settled();
+      if (logo.state === "error") {
+        return stop(q('[data-picker="logo"] [data-pick]'), "El logo no se subió. Elige otra imagen o descártala.");
+      }
+      for (const entry of lists) {
+        if (!entry.hasDraft()) continue;
+        const invalid = await entry.commit();
+        if (invalid) return stop(invalid, "Completa o vacía el formulario de " + entry.key + " para guardar.");
+      }
+      const sent = edits;
+      const branding = {
+        color: color.read(),
+        lema: field("lema").value.trim() || null,
+        logo: logo.id,
+        dinamicas: Object.fromEntries(DYNAMICS.map(key =>
+          [key, editor.querySelector(`[data-d="${key}"]`).checked]))
       };
+      for (const entry of lists) branding[entry.key] = entry.items;
       await api({
-        accion: "actualizar-evento", slug: evento.slug,
-        nombre: editor.querySelector('[data-f="nombre"]').value,
-        fecha: editor.querySelector('[data-f="fecha"]').value || null,
-        estado: editor.querySelector('[data-f="estado"]').value,
-        branding: brandingPatch
+        accion: "actualizar-evento", slug, nombre: field("nombre").value,
+        fecha: field("fecha").value || null, estado: field("estado").value, branding
       });
-      saved.textContent = "Cambios guardados.";
-      load(true);
-    } catch (e2) {
-      error.textContent = e2.message;
+      if (sent === edits) {
+        clean();
+        say("saved", "Cambios guardados.");
+      }
+      load();
+    } catch (error) {
+      const target = error.campo && field(error.campo);
+      if (target?.closest("[data-field]")) fieldError(target, error.message);
+      stop(target, error.message);
     } finally {
-      submit.disabled = false;
-      submit.removeAttribute("aria-busy");
+      setBusy(submit);
     }
   };
+
+  refresh(initial);
+  return { el, refresh, open, isDirty: () => dirty };
 }
 
-let lastData = null;
-let pendingRefresh = false;
+/* ---------- Loading ---------- */
 
-async function load(force = false) {
+function render(eventos) {
+  eventos.forEach((evento, index) => {
+    let card = cards.get(evento.slug);
+    if (card) card.refresh(evento);
+    else cards.set(evento.slug, card = createCard(evento));
+    if (list.children[index] !== card.el) list.insertBefore(card.el, list.children[index] ?? null);
+  });
+  while (list.children.length > eventos.length) list.lastElementChild.remove();
+}
+
+function showOffline() {
+  setConnection(false);
+  feedback.setAttribute("aria-busy", "true");
+  feedback.textContent = "Reconectando… ";
+  const retry = document.createElement("button");
+  retry.type = "button";
+  retry.className = "monitor-secondary retry";
+  retry.textContent = "Reintentar ahora";
+  retry.onclick = load;
+  feedback.append(retry);
+}
+
+async function load() {
+  const started = mutations;
+  let eventos;
   try {
-    const response = await fetch("/api/control", {
-      cache: "no-store", signal: AbortSignal.timeout(12000)
-    });
-    if (response.status === 401) { location.reload(); return; }
+    const response = await fetch("/api/control", { cache: "no-store", signal: AbortSignal.timeout(12000) });
+    if (response.status === 401 && !anyDirty()) { location.reload(); return; }
     if (!response.ok) throw new Error();
-    const { eventos } = await response.json();
-    setConnection(true);
-    feedback.removeAttribute("aria-busy");
-    feedback.textContent = eventos.length ? "" : "Crea tu primer evento arriba.";
-    const snapshot = JSON.stringify(eventos);
-    if (!force) {
-      if (snapshot === lastData) return;
-      if (list.querySelector("[data-body]:not([hidden])")) { pendingRefresh = true; return; }
-    }
-    const open = new Set([...list.querySelectorAll(".event-card")]
-      .filter(card => {
-        const body = card.querySelector("[data-body]");
-        return body && !body.hidden;
-      })
-      .map(card => card.querySelector("[data-slug]").textContent));
-    lastData = snapshot;
-    pendingRefresh = false;
-    list.replaceChildren(...eventos.map(evento => {
-      const card = template.content.firstElementChild.cloneNode(true);
-      fillCard(card, evento);
-      return card;
-    }));
-    for (const card of list.querySelectorAll(".event-card")) {
-      if (open.has(card.querySelector("[data-slug]").textContent)) {
-        card.querySelector("[data-body]").hidden = false;
-        card.querySelector("[data-toggle-edit]").setAttribute("aria-expanded", "true");
-      }
-    }
+    ({ eventos } = await response.json());
   } catch {
-    setConnection(false);
-    feedback.setAttribute("aria-busy", "true");
-    feedback.textContent = "Reconectando… ";
-    if (!feedback.querySelector("button")) {
-      const retry = document.createElement("button");
-      retry.type = "button";
-      retry.className = "monitor-secondary";
-      retry.style.cssText = "min-height:30px;padding:2px 12px;font-size:13px;margin-left:6px";
-      retry.textContent = "Reintentar ahora";
-      retry.onclick = () => load(true);
-      feedback.append(retry);
-    }
+    showOffline();
+    return;
   }
+  setConnection(true);
+  feedback.removeAttribute("aria-busy");
+  feedback.textContent = eventos.length ? "" : "Crea tu primer evento arriba.";
+  // A write started or finished meanwhile: this snapshot may be old, the next one will not.
+  if (started === mutations) render(eventos);
 }
 
-const nameInput = byId("event-name"), slugInput = byId("event-slug");
+/* ---------- New event ---------- */
+
+const form = byId("event-form"), createBtn = form.querySelector('[type="submit"]');
+const nameInput = byId("event-name"), slugInput = byId("event-slug"), dateInput = byId("event-date");
 let slugTouched = false;
+clearOnInput(form);
 slugInput.addEventListener("input", () => {
-  slugTouched = true;
-  const clean = slugInput.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
-  if (clean !== slugInput.value) slugInput.value = clean;
+  slugTouched = slugInput.value !== "";
+  const valid = slugInput.value.toLowerCase().replace(/[^a-z0-9-]+/g, "-");
+  if (valid !== slugInput.value) slugInput.value = valid;
 });
 nameInput.addEventListener("input", () => {
-  if (!slugTouched) slugInput.value = slugify(nameInput.value);
+  if (slugTouched) return;
+  slugInput.value = slugify(nameInput.value);
+  fieldError(slugInput, "");
 });
-byId("event-form").onsubmit = async e => {
+form.onsubmit = async e => {
   e.preventDefault();
   const error = byId("event-error");
   error.textContent = "";
+  const slug = slugInput.value || slugify(nameInput.value);
+  fieldError(nameInput, nameInput.value.trim() ? "" : "Escribe el nombre del evento.");
+  fieldError(slugInput, !nameInput.value.trim() || /^[a-z0-9][a-z0-9-]{1,39}$/.test(slug) ? ""
+    : "Usa de 2 a 40 letras, números o guiones, sin empezar por guion.");
+  const invalid = form.querySelector('[aria-invalid="true"]');
+  if (invalid) { invalid.focus(); return; }
+  setBusy(createBtn, "Creando…");
   try {
-    const { slug } = await api({
-      accion: "crear-evento", nombre: nameInput.value,
-      slug: slugInput.value || slugify(nameInput.value),
-      fecha: byId("event-date").value || undefined
-    });
-    nameInput.value = slugInput.value = byId("event-date").value = "";
+    await api({ accion: "crear-evento", nombre: nameInput.value, slug, fecha: dateInput.value || undefined });
+    nameInput.value = slugInput.value = dateInput.value = "";
     slugTouched = false;
-    await load(true);
-    const created = [...list.querySelectorAll(".event-card")]
-      .find(card => card.querySelector("[data-slug]").textContent === "/e/" + slug);
-    created?.querySelector("[data-toggle-edit]").click();
-    created?.scrollIntoView({ block: "center" });
+    await load();
+    cards.get(slug)?.open(true);
   } catch (e2) {
-    error.textContent = e2.message;
+    const target = { nombre: nameInput, slug: slugInput, fecha: dateInput }[e2.campo];
+    if (target) { fieldError(target, e2.message); target.focus(); }
+    else error.textContent = e2.message;
+  } finally {
+    setBusy(createBtn);
   }
 };
+
+window.addEventListener("beforeunload", e => {
+  if (anyDirty()) { e.preventDefault(); e.returnValue = ""; }
+});
 
 load();
 setInterval(() => { if (!document.hidden) load(); }, 15000);

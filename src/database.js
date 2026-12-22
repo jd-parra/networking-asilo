@@ -50,6 +50,15 @@ export async function initialize(query) {
     kind TEXT NOT NULL, mime TEXT NOT NULL, data BYTEA NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
   )`);
+  // ALTER TABLE locks the table even when the column exists, so check first.
+  const [linked] = await query(`SELECT 1 FROM information_schema.columns
+    WHERE table_schema=current_schema() AND table_name='registrations' AND column_name='luma'`);
+  if (!linked) {
+    await query("ALTER TABLE events ADD COLUMN luma_event TEXT");
+    await query("ALTER TABLE events ADD COLUMN luma_status TEXT NOT NULL DEFAULT 'approved'");
+    await query("ALTER TABLE registrations ADD COLUMN email TEXT");
+    await query("ALTER TABLE registrations ADD COLUMN luma TEXT");
+  }
 }
 
 export function createEvent(transaction, extra = {}) {

@@ -66,6 +66,12 @@
         <label for="interest">¿De qué te gustaría hablar?</label>
         <input id="interest" maxlength="72" placeholder="Ej. Fotografía de viajes" required aria-describedby="interest-error">
         <p class="field-error" id="interest-error"></p>
+        <div id="email-field" hidden>
+          <label for="email">Correo</label>
+          <input id="email" type="email" maxlength="120" autocomplete="email" autocapitalize="none" placeholder="tu@correo.com" required disabled aria-describedby="email-help email-error">
+          <p class="field-error" id="email-error"></p>
+          <p id="email-help">Te registra también en Luma. Si ya te inscribiste, usa el mismo correo. Los asistentes no lo ven.</p>
+        </div>
         <fieldset class="phone-field">
           <legend>WhatsApp (opcional)</legend>
           <div class="phone-row">

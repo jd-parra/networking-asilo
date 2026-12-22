@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import QRCode from "qrcode/lib/core/qrcode.js";
 import { Invalid } from "./event.js";
 import { verifyGoogle, linkGoogle } from "./auth.js";
+import { syncLuma } from "./luma.js";
 import { listEvents, createEventRow, updateEventRow, saveAsset } from "./admin.js";
 
 const headers = { "Cache-Control":"private, no-store", "Referrer-Policy":"no-referrer",
@@ -151,6 +152,19 @@ export async function route(request, env) {
     }
   }
 
+  // Events of the organizer's Luma calendar, to link them from the panel.
+  if (path === "/api/luma/eventos") {
+    if (!isAdmin(request, env)) return adminApiGate();
+    if (request.method !== "GET") return fail(405, "Método no permitido.");
+    if (!env.luma) return json({ activo:false, eventos:[] });
+    try {
+      return json({ activo:true, eventos:await env.luma.events() });
+    } catch (error) {
+      console.error("Luma:", error.message);
+      return fail(502, "Luma no respondió. Intenta de nuevo.");
+    }
+  }
+
   // Public event list for the landing page: live events plus closed ones with their stats.
   if (path === "/api/eventos") {
     if (request.method !== "GET") return fail(405, "Método no permitido.");
@@ -227,7 +241,18 @@ export async function route(request, env) {
       const [event] = await env.query(q => q("SELECT status FROM events WHERE slug=$1", slug));
       if (!event || event.status === "draft") return fail(404, "Este evento no existe.");
     }
-    return dispatch(slug, action);
+    if (!post) return dispatch(slug, action);
+    const accion = (await request.clone().json().catch(() => null))?.accion;
+    if (action === "control" && accion === "sincronizar-luma") {
+      await syncLuma(env, slug);
+      return json({ ok:true });
+    }
+    const response = await dispatch(slug, action);
+    // The badge is already saved: a Luma outage must not reach the attendee.
+    if (response.ok && accion === "registro") {
+      await syncLuma(env, slug, session(request)).catch(error => console.error("Luma:", error.message));
+    }
+    return response;
   }
 
   if (pageMatch) {

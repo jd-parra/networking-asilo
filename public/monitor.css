@@ -704,3 +704,8 @@ strong.sponsor-card { display:grid !important; place-items:center; overflow:hidd
   .totals div { min-width:0; font-size:12px; }
   .totals div + div { padding-left:10px; }
 }
+#email-field { display:grid; gap:6px; }
+#email-field[hidden] { display:none; }
+#register #email-help { font-size:12px; line-height:1.4; }
+#luma-sync h3 { font-size:15px; margin:4px 0 6px; }
+.admin-fields select:disabled { opacity:.55; }

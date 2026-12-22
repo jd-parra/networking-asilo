@@ -3,11 +3,12 @@ import assert from "node:assert/strict";
 import { PGlite } from "@electric-sql/pglite";
 import { createEvent, initialize } from "../src/database.js";
 import { route } from "../src/router.js";
+import { createLuma } from "../src/luma.js";
 
 const origin = "https://networking.example.org";
 const password = crypto.randomUUID();
 
-async function setup(t) {
+async function setup(t, luma) {
   const db = new PGlite();
   t.after(() => db.close());
   const transaction = (_,run) => db.transaction(tx =>
@@ -15,7 +16,7 @@ async function setup(t) {
   await transaction(true,initialize);
   const env = {
     ADMIN_PASSWORD:password, GOOGLE_CLIENT_ID:"cliente-prueba", page:() => new Response("ok"),
-    event:createEvent(transaction), query:fn=>transaction(false,fn), write:fn=>transaction(true,fn)
+    event:createEvent(transaction,{luma:Boolean(luma)}), luma, query:fn=>transaction(false,fn), write:fn=>transaction(true,fn)
   };
   function send(path, cookie="", data, admin=false, from=origin) {
     const headers = new Headers({cookie,origin:from});
@@ -345,4 +346,56 @@ test("Google links a session to a reusable account", async t=>{
   const mismo = await perfil(otroDispositivo,"beta");
   assert.equal(mismo.name,"Ana G");
   assert.equal(mismo.codigo,(await perfil(otro,"beta")).codigo);
+});
+
+test("badges of a linked event are registered in Luma", async t=>{
+  const calls = [], known = { "ya@example.com":"approved", "lista@example.com":"waitlist" };
+  let down = false;
+  const luma = createLuma("clave", async (url,init) => {
+    if (down) return new Response("{}",{status:500});
+    assert.equal(init.headers["x-luma-api-key"],"clave");
+    if (init.method === "GET") {
+      const status = known[new URL(url).searchParams.get("id")];
+      return status ? Response.json({approval_status:status}) : Response.json({},{status:404});
+    }
+    calls.push(JSON.parse(init.body));
+    return Response.json({skipped:[]});
+  });
+  const {send,session,evento} = await setup(t,luma);
+  await evento();
+  const control = data => send("/api/control","",{accion:"actualizar-evento",slug:"test",...data},true);
+  const registro = async (nombre,correo) => send("/api/e/test/participar",await session(),
+    {accion:"registro",nombre,profesion:"Diseño",interes:"Viajes",correo});
+  const stats = async () => (await (await send("/api/e/test/estado?stats=1","",undefined,true)).json()).estadisticas.luma;
+
+  assert.equal((await registro("Libre")).status,200); // not linked yet: no email needed
+  assert.equal(calls.length,0);
+  assert.equal((await control({luma:"otro"})).status,409);
+  assert.equal((await control({luma:"evt-abc12345",lumaEstado:"pending_approval"})).status,200);
+
+  for (const correo of [undefined,"","mal@","a b@example.com"]) {
+    const response = await registro("Ana",correo);
+    assert.equal(response.status,409);
+    assert.equal((await response.json()).campo,"correo");
+  }
+  assert.equal((await registro("Ana"," Ana@Example.com ")).status,200);
+  assert.deepEqual(calls,[{event_id:"evt-abc12345",guests:[{email:"ana@example.com",name:"Ana"}],
+    approval_status:"pending_approval",notify_guests:false}]);
+  await registro("Bea","ya@example.com");
+  await registro("Caro","lista@example.com");
+  assert.equal(calls.length,1);
+  assert.deepEqual(await stats(),{nuevo:1,ya:1,espera:1});
+
+  down = true;
+  assert.equal((await registro("Dani","dani@example.com")).status,200);
+  assert.equal((await stats()).pendiente,1);
+  down = false;
+  assert.equal((await send("/api/e/test/control","",{accion:"sincronizar-luma"})).status,401);
+  assert.equal((await send("/api/e/test/control","",{accion:"sincronizar-luma"},true)).status,200);
+  assert.deepEqual(await stats(),{nuevo:2,ya:1,espera:1});
+
+  for (const [path,admin] of [["/api/eventos"],["/api/e/test/estado?registros=1&stats=1",true]]) {
+    assert.doesNotMatch(await (await send(path,"",undefined,admin)).text(),/example\.com|evt-/);
+  }
+  assert.equal((await send("/api/luma/eventos")).status,401);
 });

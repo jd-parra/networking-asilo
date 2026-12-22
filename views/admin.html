@@ -182,6 +182,23 @@
               <button type="button" class="monitor-secondary" data-add>Agregar a la lista</button>
             </div>
           </section>
+          <h4>Luma</h4>
+          <div class="admin-fields">
+            <div data-field>
+              <label>Evento en Luma
+                <select data-f="luma"><option value="">Sin vincular</option></select>
+              </label>
+            </div>
+            <div data-field>
+              <label>Quien cree su gafete entra a Luma como
+                <select data-f="lumaEstado">
+                  <option value="approved">Aprobado, aunque el cupo esté lleno</option>
+                  <option value="pending_approval">Pendiente de tu aprobación</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <p class="admin-help" data-luma-note role="status">Al vincularlo, el gafete pide el correo y registra a la persona en Luma. Luma no le envía correo, y quien ya estaba inscrito no se modifica.</p>
           <h4>Dinámicas</h4>
           <div class="admin-checks">
             <label class="admin-check"><input data-d="ranking" type="checkbox"> Ranking y puntos</label>

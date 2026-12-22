@@ -1,4 +1,5 @@
 import { Invalid } from "./event.js";
+import { LUMA_EVENT, LUMA_STATUS } from "./luma.js";
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,39}$/;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -65,6 +66,7 @@ export function validateBranding(data) {
 
 export async function listEvents(query) {
   return await query(`SELECT e.id, e.slug, e.name, e.date, e.status, e.branding,
+    e.luma_event AS luma, e.luma_status AS luma_estado,
     (SELECT count(*) FROM registrations r WHERE r.event=e.id)::int AS registrados,
     (SELECT count(*) FROM links l WHERE l.event=e.id AND l.confirmed IS NOT NULL)::int AS conexiones,
     (SELECT count(*) FROM links l WHERE l.event=e.id AND l.confirmed IS NULL)::int AS pendientes,
@@ -105,6 +107,16 @@ export async function updateEventRow(query, slug, data) {
       throw new Invalid("El estado debe ser draft, live o closed.", "estado");
     }
     await query("UPDATE events SET status=$1 WHERE id=$2", data.estado, event.id);
+  }
+  if (data.luma !== undefined) {
+    if (data.luma !== null && (typeof data.luma !== "string" || !LUMA_EVENT.test(data.luma))) {
+      throw new Invalid("Elige un evento de Luma de la lista.", "luma");
+    }
+    await query("UPDATE events SET luma_event=$1 WHERE id=$2", data.luma, event.id);
+  }
+  if (data.lumaEstado != null) {
+    if (!LUMA_STATUS.includes(data.lumaEstado)) throw new Invalid("Estado de Luma inválido.", "lumaEstado");
+    await query("UPDATE events SET luma_status=$1 WHERE id=$2", data.lumaEstado, event.id);
   }
   if (data.branding != null) {
     const patch = validateBranding(data.branding);

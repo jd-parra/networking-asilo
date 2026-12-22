@@ -247,6 +247,18 @@ function imagePicker(root, slug, onChange) {
   };
 }
 
+/* ---------- Luma ---------- */
+
+let lumaEvents; // Shared by every card; dropped after a failure so it can be retried.
+function loadLumaEvents() {
+  lumaEvents ??= fetch("/api/luma/eventos", { signal: AbortSignal.timeout(20000) }).then(async response => {
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    return result;
+  }).catch(error => { lumaEvents = null; throw error; });
+  return lumaEvents;
+}
+
 /* ---------- Color ---------- */
 
 const HEX = /^#[0-9a-f]{6}$/i;
@@ -422,6 +434,40 @@ function createCard(initial) {
     };
   }
 
+  function selectLuma(id) {
+    const select = field("luma");
+    if (id && ![...select.options].some(option => option.value === id)) {
+      select.add(new Option("Evento vinculado", id));
+    }
+    select.value = id;
+    field("lumaEstado").disabled = !id;
+  }
+
+  async function fillLuma() {
+    const select = field("luma"), note = q("[data-luma-note]");
+    if (select.dataset.ready) return;
+    try {
+      const { activo, eventos } = await loadLumaEvents();
+      if (!activo) {
+        select.disabled = field("lumaEstado").disabled = true;
+        note.textContent = "Falta configurar la llave de Luma en el servidor.";
+        return;
+      }
+      const chosen = select.value;
+      const format = date => new Date(date + "T12:00:00").toLocaleDateString("es", { day: "numeric", month: "short" });
+      // Same-day events first: they are almost always the match.
+      const near = eventos.filter(item => item.fecha === evento.date);
+      const rest = eventos.filter(item => item.fecha !== evento.date).sort((a, b) => b.fecha.localeCompare(a.fecha));
+      select.replaceChildren(new Option("Sin vincular", ""),
+        ...[...near, ...rest].map(item => new Option(item.nombre + " · " + format(item.fecha), item.id)));
+      select.dataset.ready = "true";
+      selectLuma(chosen);
+    } catch {
+      note.textContent = "No se pudo cargar la lista de Luma. Cierra y abre el evento para reintentar.";
+    }
+  }
+  field("luma").addEventListener("change", () => { field("lumaEstado").disabled = !field("luma").value; });
+
   function fillEditor() {
     const branding = evento.branding ?? {};
     field("nombre").value = evento.name;
@@ -429,6 +475,8 @@ function createCard(initial) {
     field("estado").value = evento.status;
     color.set(HEX.test(branding.color) ? branding.color.toLowerCase() : "#075ff5");
     field("lema").value = branding.lema ?? "";
+    selectLuma(evento.luma ?? "");
+    field("lumaEstado").value = evento.luma_estado ?? "approved";
     logo.set(branding.logo);
     for (const entry of lists) entry.set(branding[entry.key]);
     for (const key of DYNAMICS) {
@@ -454,7 +502,7 @@ function createCard(initial) {
       if (field("estado").value === previous.status) field("estado").value = evento.status;
       return;
     }
-    const current = JSON.stringify([evento.name, evento.date, evento.status, evento.branding]);
+    const current = JSON.stringify([evento.name, evento.date, evento.status, evento.branding, evento.luma, evento.luma_estado]);
     if (current !== source) fillEditor();
     source = current;
   }
@@ -469,6 +517,7 @@ function createCard(initial) {
     opened = show;
     toggle.setAttribute("aria-expanded", String(show));
     body.hidden = false;
+    if (show) fillLuma();
     const height = body.offsetHeight + "px";
     const folded = { height: "0px", opacity: 0, overflow: "hidden" };
     const full = { height, opacity: 1, overflow: "hidden" };
@@ -539,7 +588,8 @@ function createCard(initial) {
       for (const entry of lists) branding[entry.key] = entry.items;
       await api({
         accion: "actualizar-evento", slug, nombre: field("nombre").value,
-        fecha: field("fecha").value || null, estado: field("estado").value, branding
+        fecha: field("fecha").value || null, estado: field("estado").value, branding,
+        luma: field("luma").value || null, lumaEstado: field("lumaEstado").value
       });
       if (sent === edits) {
         clean();

@@ -29,6 +29,8 @@ function normalizeProfession(value) {
   return value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
 }
 
+const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>".]{2,}$/;
+
 const dynamics = branding => ({ ranking:true, misiones:true, whatsapp:true,
   ...(branding?.dinamicas ?? {}) });
 
@@ -43,8 +45,12 @@ export class EventStore {
     return dynamics(this.event.branding);
   }
 
+  luma() {
+    return Boolean(this.extra.luma && this.event.luma_event);
+  }
+
   info() {
-    return { slug:this.event.slug, nombre:this.event.name, fecha:this.event.date,
+    return { luma:this.luma(), slug:this.event.slug, nombre:this.event.name, fecha:this.event.date,
       estado:this.event.status, branding:this.event.branding };
   }
 
@@ -167,8 +173,10 @@ export class EventStore {
        WHERE event=$1 GROUP BY profesion ORDER BY total DESC, profesion LIMIT 5`, this.event.id);
     const conCuenta = [...people.values()].filter(p => p.account != null).length;
     const registros = [...people.values()].map(p => p.created_at).sort();
+    const luma = {};
+    for (const p of people.values()) if (p.luma) luma[p.luma] = (luma[p.luma] ?? 0) + 1;
     return {
-      registrados:people.size, conexiones, pendientes, conCuenta,
+      ...(this.luma() ? { luma } : {}), registrados:people.size, conexiones, pendientes, conCuenta,
       misionCompletaron:mission?.completaron ?? null,
       porHora, profesionesTop:profesiones,
       primerRegistro:registros[0] ?? null, ultimoRegistro:registros.at(-1) ?? null,
@@ -307,10 +315,13 @@ export class EventStore {
       if (me) throw new Invalid("Ya tienes un perfil en este evento.");
       const name = field(data, "nombre", 32, true);
       const [profesion, interes, whatsapp] = badge(data, dinamicas.whatsapp);
+      const email = this.luma() ? field(data, "correo", 120, true).toLowerCase() : null;
+      if (email && !EMAIL.test(email)) throw new Invalid("Escribe un correo válido.", "correo");
       await this.query("INSERT INTO sessions(id) VALUES($1) ON CONFLICT DO NOTHING", session);
-      await this.query(`INSERT INTO registrations(event,session,account,code,name,profesion,interes,whatsapp)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
-        this.event.id, session, accountId, crypto.randomUUID(), name, profesion, interes, whatsapp);
+      await this.query(`INSERT INTO registrations(event,session,account,code,name,profesion,interes,whatsapp,email,luma)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        this.event.id, session, accountId, crypto.randomUUID(), name, profesion, interes, whatsapp,
+        email, email && "pendiente");
       if (accountId != null) {
         await this.query("UPDATE accounts SET name=$1,profesion=$2,interes=$3,whatsapp=$4 WHERE id=$5",
           name, profesion, interes, whatsapp || null, accountId);

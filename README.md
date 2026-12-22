@@ -44,3 +44,7 @@ Ejecuta `npm install`, `npm test` y `npm run build`. Para `npm run dev` configur
 Para migrar el evento histórico de Neon ejecuta `SOURCE_URL=<neon> TARGET_URL=<supabase> node scripts/migrar-neon.mjs <slug> <nombre> <fecha>`. Las personas del evento viejo conservan su cookie de sesión, así su gafete sigue abriendo desde la ruta nueva.
 
 Revisa el consumo de Vercel y Supabase antes de una ronda grande. Cierra las pantallas al terminar. La cámara requiere HTTPS o localhost y permiso del usuario.
+
+## Luma
+
+Con `LUMA_API_KEY` en Vercel, cada evento se puede vincular desde `/control` a un evento del calendario de Luma. El gafete pide entonces el correo y registra a la persona en Luma, sin enviarle correo y sin modificar a quien ya estaba inscrito. Si Luma falla, el gafete se crea igual y el envío queda pendiente en el control del evento. La API de Luma no permite marcar el check-in.

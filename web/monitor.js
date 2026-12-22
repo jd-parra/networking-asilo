@@ -90,6 +90,7 @@ function renderGoogle(state) {
     byId("name").value ||= state.cuenta.nombre || "";
     byId("profession").value ||= state.cuenta.profesion || "";
     byId("interest").value ||= state.cuenta.interes || "";
+    byId("email").value ||= state.cuenta.email || "";
     if (state.cuenta.whatsapp) fillPhone(state.cuenta.whatsapp);
   }
 }
@@ -146,6 +147,9 @@ function renderProfile(state) {
   renderGoogle(state);
   const phoneField = document.querySelector(".phone-field");
   if (phoneField) phoneField.hidden = !dinamicas.whatsapp;
+  const askEmail = Boolean(state.evento?.luma) && !state.id;
+  byId("email-field").hidden = !askEmail;
+  byId("email").disabled = !askEmail;
   const previousRequests = new Set(currentProfile?.recibidas?.map(item => item.id));
   currentProfile = state;
   byId("badge-tabs").hidden = !state.id;
@@ -328,6 +332,19 @@ function renderStats(stats) {
   byId("stat-accounts").textContent = stats.conCuenta;
   byId("stat-no-points").textContent = stats.sinPuntos;
   byId("stat-mission").textContent = stats.misionCompletaron ?? "–";
+  const luma = byId("luma-sync");
+  luma.hidden = !stats.luma;
+  if (stats.luma) {
+    const { nuevo = 0, ya = 0, espera = 0, omitido = 0, pendiente = 0 } = stats.luma;
+    byId("luma-summary").textContent = [
+      nuevo + (nuevo === 1 ? " registrado desde aquí" : " registrados desde aquí"),
+      ya + " ya aprobados en Luma",
+      espera && espera + " en espera o rechazados en Luma",
+      omitido && omitido + " no admitidos por Luma",
+      pendiente && pendiente + " sin enviar"
+    ].filter(Boolean).join(" · ");
+    byId("luma-retry").hidden = !pendiente;
+  }
   const times = byId("stat-times");
   times.textContent = "";
   if (stats.primerRegistro) {
@@ -446,6 +463,7 @@ const formFields = {
   nombre: ["name", "Escribe tu nombre o alias."],
   profesion: ["profession", "Escribe tu profesión u oficio."],
   interes: ["interest", "Escribe un tema del que quieras hablar."],
+  correo: ["email", "Escribe tu correo."],
   whatsapp: ["whatsapp", ""]
 };
 
@@ -496,6 +514,10 @@ function readBadgeForm() {
     }
   }
 
+  if (!byId("email").disabled && result.correo && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(result.correo)) {
+    setFieldError("correo", "Escribe un correo válido, como tu@correo.com.");
+    firstError ??= byId("email");
+  }
   if (result.whatsapp) {
     const phone = result.whatsapp.replace(/[ ()-]/g, "");
     const prefix = byId("phone-prefix").value;
@@ -585,6 +607,14 @@ if (control) {
   byId("copy-link").onclick = () => copyLink(
     document.querySelector("[data-join]").href, byId("copy-result"), "Enlace de registro copiado."
   );
+  byId("luma-retry").onclick = async () => {
+    const retry = byId("luma-retry");
+    retry.disabled = true;
+    retry.setAttribute("aria-busy", "true");
+    await submit({ accion:"sincronizar-luma" });
+    retry.disabled = false;
+    retry.removeAttribute("aria-busy");
+  };
   byId("mission-goal").oninput = renderMissionControls;
   byId("mission-form").onsubmit = event => {
     event.preventDefault();

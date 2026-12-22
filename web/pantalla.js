@@ -27,20 +27,19 @@ if (isTV) {
 
 function rotateSponsors(container) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let active = 0;
   const interacting = () => document.hidden || container.matches(":focus-within, :hover");
   async function cycle() {
     const logos = [...container.querySelectorAll("a")];
-    if (!logos.length) return setTimeout(cycle, 5000);
-    active %= logos.length;
+    if (logos.length < 2) return setTimeout(cycle, 5000);
+    // Branding can replace the logos between turns: continue from the one on screen.
+    let active = Math.max(0, logos.findIndex(logo => !logo.hidden));
     if (!interacting()) {
       if (!reduced.matches) {
         await container.animate([{opacity:1}, {opacity:0}], {duration:380}).finished;
       }
       if (!interacting()) {
-        logos[active].hidden = true;
         active = (active + 1) % logos.length;
-        logos[active].hidden = false;
+        logos.forEach((logo, index) => { logo.hidden = index !== active; });
       }
       if (!reduced.matches) {
         await container.animate([{opacity:0}, {opacity:1}], {duration:380}).finished;

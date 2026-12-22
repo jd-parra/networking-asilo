@@ -30,41 +30,40 @@ window.asiloMarca = (() => {
 
   const STAR = '<svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" d="m12 1 3.3 7.2 7.7 1-5.7 5.4 1.5 7.7-6.8-3.9-6.8 3.9 1.5-7.7L1 9.2l7.7-1z"/></svg>';
 
-  function sponsorLink(item, estrella) {
+  // Uploaded logos come in any shape, so each one is fitted whole inside a white card.
+  function sponsorLink(item) {
     const a = document.createElement("a");
     a.href = item.url;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-    a.className = estrella ? "star-sponsor" : "partner-logo";
-    if (estrella) {
+    a.className = "uploaded";
+    if (item.estrella === true) {
+      a.classList.add("star");
       const label = document.createElement("span");
       label.innerHTML = STAR;
       label.append("Patrocinador estrella");
       a.append(label);
     }
+    const card = document.createElement(item.imagen ? "img" : "strong");
     if (item.imagen) {
-      const img = document.createElement("img");
-      img.src = "/api/assets/" + item.imagen;
-      img.alt = item.nombre;
-      a.append(img);
+      card.src = "/api/assets/" + item.imagen;
+      card.alt = item.nombre;
     } else {
-      const name = document.createElement("strong");
-      name.className = "sponsor-name";
-      name.textContent = item.nombre;
-      a.append(name);
+      card.textContent = item.nombre;
     }
+    card.className = "sponsor-card";
+    a.append(card);
     return a;
   }
 
   function renderSponsors(container, patrocinadores, aliados) {
-    const items = [];
-    for (const item of patrocinadores) items.push(sponsorLink(item, item.estrella === true));
-    aliados.forEach((item, index) => {
-      const a = sponsorLink(item, false);
-      if (index === 0) a.classList.add("radio-partner");
-      items.push(a);
-    });
-    container.replaceChildren(...items);
+    // The badge page lists allies in its own "Powered by" block.
+    const items = container.closest(".partners") ? patrocinadores : [...patrocinadores, ...aliados];
+    const links = items.map(sponsorLink);
+    // The TV shows one logo at a time; pantalla.js rotates them.
+    if (container.classList.contains("rotation")) links.forEach((a, index) => { a.hidden = index > 0; });
+    container.replaceChildren(...links);
+    container.hidden = !links.length;
   }
 
   return function aplicar(evento) {
@@ -107,7 +106,10 @@ window.asiloMarca = (() => {
         renderSponsors(container, branding.patrocinadores ?? [], branding.aliados ?? []);
       }
       for (const nav of document.querySelectorAll(".partners nav")) {
-        nav.replaceChildren(...(branding.aliados ?? []).map(item => sponsorLink(item, false)));
+        const aliados = branding.aliados ?? [];
+        nav.replaceChildren(...aliados.map(sponsorLink));
+        nav.hidden = !aliados.length;
+        if (nav.previousElementSibling) nav.previousElementSibling.hidden = nav.hidden;
       }
     }
     return branding;

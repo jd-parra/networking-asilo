@@ -92,7 +92,7 @@
 .qr-poster .qr-code { outline:.07em solid var(--blue); }
 .qr-poster p { color:#fff; background:var(--blue-dark); width:100%; padding:1.2em 0; border-top:.18em solid #10294f; border-radius:50% 50% 0 0 / 24% 24% 0 0; position:absolute; bottom:0; }
 .qr-poster { padding-bottom: 5.2em; gap:.72em; box-sizing:border-box; }
-.qr-poster::before { top:-16%; }
+.qr-poster::before { top:-16%; background:var(--blue); }
 
 .monitor-card { border-radius:8px; }
 .monitor-card { padding:clamp(16px,2vw,28px); }
@@ -268,11 +268,11 @@
 .tv header b { font-size: 3em; font-weight: 900; letter-spacing: -.065em; }
 .tv header b span, .tv header strong { color: var(--blue); }
 .tv header strong { margin-left: auto; font-size: 2.3em; letter-spacing: -.045em; }
-#tv-status { font-size: 1.65em; font-weight: 750; padding: .16em .62em; border-radius: 999px; background: rgba(214,147,26,.22); color: #f2b54a; display:inline-flex; align-items:center; gap:.38em; }
+#tv-status { font-size: 1.65em; font-weight: 750; padding: .16em .62em; border-radius: 999px; background: #fdf3df; color: #8a5a0d; display:inline-flex; align-items:center; gap:.38em; }
 #tv-status::before { content:""; width:.3em; height:.3em; border-radius:50%; background:currentColor; animation:conn-pulse 1.4s ease-in-out infinite; }
-#tv-status[data-state="live"] { background: rgba(7,148,97,.28); color: #52e0ae; }
+#tv-status[data-state="live"] { background: #d7f4e9; color: #08754e; }
 #tv-status[data-state="live"]::before, #tv-status[data-state="demo"]::before { animation:none; }
-#tv-status[data-state="demo"] { background: rgba(255,255,255,.12); color: var(--muted); }
+#tv-status[data-state="demo"] { background: #edf4ff; color: var(--muted); }
 .tv-stage {
   display: grid;
   grid-template-columns: 62% 38%;
@@ -366,7 +366,7 @@
 .tv-tools {
   position: absolute;
   bottom: .8em;
-  right: 1em;
+  left: 1em; /* The sponsor logos live on the right. */
   z-index: 60;
   gap: 6px;
   max-width: 95%;
@@ -675,9 +675,32 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px 
 .unsaved[hidden] { display:none; }
 .retry { min-height:30px; padding:2px 12px; font-size:13px; margin-left:6px; }
 button[aria-busy="true"] { opacity:.8; cursor:default; }
-.broadcast-panel .partner-logo, .qr-poster .partner-logo {
-  border-radius:.6em; background:white; padding:.55em 1.1em; width:12em;
+/* Logos uploaded from the event editor */
+.event-sponsors[hidden], .partners [hidden] { display:none; }
+.uploaded { flex:none; max-width:100%; }
+.uploaded span { display:flex; gap:.4em; justify-content:center; align-items:center; font-size:.88em; font-weight:650; margin-bottom:.5em; white-space:nowrap; }
+.uploaded svg { color:#ffda52; width:1.2em; height:1.2em; flex:none; }
+:is(.event-sponsors, .partners nav) .sponsor-card { display:block; box-sizing:border-box; width:12em; max-width:100%; height:4.2em; margin:auto; padding:.45em .9em; border-radius:.6em; background:#fff; object-fit:contain; }
+strong.sponsor-card { display:grid !important; place-items:center; overflow:hidden; color:#0c2040; font-weight:800; line-height:1.15; text-align:center; }
+.rotation .star .sponsor-card { width:15em; height:5.2em; }
+.tv-entry .rotation:has(.star) { height:6.9em; }
+.broadcast-panel .event-sponsors:has(.uploaded) { gap:.8em; font-size:15px; }
+.broadcast-panel .event-sponsors { flex-wrap:wrap; }
+.qr-poster .event-sponsors { flex-wrap:wrap; gap:.6em 1em; max-width:100%; }
+.qr-poster .uploaded .sponsor-card { width:10em; height:3.6em; padding:.2em; }
+.qr-poster:has(.uploaded) .event-sponsors { padding:0; }
+.qr-poster:has(.uploaded:nth-child(3)) .qr-code { width:70%; }
+.qr-poster:has(.uploaded:nth-child(5)) .qr-code { width:62%; }
+.qr-poster:has(.uploaded:nth-child(5)) .sponsor-card { width:6em; height:2.4em; }
+.qr-poster:has(.uploaded:nth-child(5)) .star .sponsor-card { width:8em; height:3em; }
+:is(.partners, .qr-poster) .uploaded svg { color:#e8a200; }
+.partners .star .sponsor-card { width:15em; height:5.2em; }
+.partners nav .uploaded { width:100%; }
+.partners nav .sponsor-card { width:100%; height:44px; padding:4px 8px; }
+.qr-poster:has(.uploaded:nth-child(10)) .qr-code { width:56%; }
+.qr-poster:has(.uploaded:nth-child(10)) .event-sponsors { gap:.3em .8em; }
+.qr-poster:has(.uploaded:nth-child(10)) .uploaded:not(.star) .sponsor-card { width:5em; height:1.9em; }
+@media(max-width:480px) {
+  .totals div { min-width:0; font-size:12px; }
+  .totals div + div { padding-left:10px; }
 }
-.broadcast-panel .partner-logo img, .qr-poster .partner-logo img { width:100%; height:3.2em; object-fit:contain; }
-.sponsor-name { font-size:1.1em; font-weight:800; color:#0c2040; }
-.broadcast-panel .sponsor-name, .tv .sponsor-name { color:#0c2040; }

@@ -241,7 +241,10 @@ async function load(force = false) {
       if (list.querySelector("[data-body]:not([hidden])")) { pendingRefresh = true; return; }
     }
     const open = new Set([...list.querySelectorAll(".event-card")]
-      .filter(card => !card.querySelector("[data-body]").hidden)
+      .filter(card => {
+        const body = card.querySelector("[data-body]");
+        return body && !body.hidden;
+      })
       .map(card => card.querySelector("[data-slug]").textContent));
     lastData = snapshot;
     pendingRefresh = false;
